@@ -220,9 +220,9 @@ export default function AdminShell({ session, children }: AdminShellProps) {
         restaurantName: session.restaurantName,
       }}
     >
-    <div className="flex h-screen overflow-hidden" style={{ background: "var(--stitch-surface)" }}>
+    <div className="flex h-screen overflow-hidden print:h-auto print:overflow-visible" style={{ background: "var(--stitch-surface)" }}>
       {/* Desktop sidebar */}
-      <div className="hidden lg:flex">
+      <div className="hidden lg:flex print:hidden">
         <SidebarContent
           session={session}
           pathname={pathname}
@@ -234,7 +234,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
 
       {/* Mobile sidebar overlay */}
       {sidebarOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 flex">
+        <div className="lg:hidden fixed inset-0 z-40 flex print:hidden">
           <div className="fixed inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
           <div className="relative z-50 flex">
             <SidebarContent
@@ -249,10 +249,10 @@ export default function AdminShell({ session, children }: AdminShellProps) {
       )}
 
       {/* Main content */}
-      <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
+      <div className="flex flex-col flex-1 min-w-0 overflow-hidden print:overflow-visible">
         {session.impersonatedBy && (
           <div
-            className="px-4 py-2 flex items-center justify-between text-xs font-semibold shrink-0 z-30"
+            className="px-4 py-2 flex items-center justify-between text-xs font-semibold shrink-0 z-30 print:hidden"
             style={{
               background: "var(--stitch-primary)",
               color: "var(--stitch-on-primary)",
@@ -274,7 +274,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
 
         {/* Mobile top bar */}
         <header
-          className="lg:hidden flex items-center gap-3 px-4 py-3 border-b shrink-0"
+          className="lg:hidden flex items-center gap-3 px-4 py-3 border-b shrink-0 print:hidden"
           style={{
             background: "var(--stitch-surface-container-low)",
             borderColor: "var(--stitch-outline-variant)",
@@ -291,16 +291,18 @@ export default function AdminShell({ session, children }: AdminShellProps) {
           </span>
         </header>
 
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto print:overflow-visible">
           {children}
         </main>
       </div>
-      <SupportChatWidget
-        restaurantId={session.restaurantId}
-        restaurantName={session.restaurantName}
-        userRole={session.role}
-        userName={session.name}
-      />
+      <div className="print:hidden">
+        <SupportChatWidget
+          restaurantId={session.restaurantId}
+          restaurantName={session.restaurantName}
+          userRole={session.role}
+          userName={session.name}
+        />
+      </div>
     </div>
     </AdminSessionProvider>
   );

@@ -79,7 +79,7 @@ export const ch = {
 
 export async function emitOrderPlaced(restaurantId: string, tableId: string, order: unknown): Promise<void> {
   await Promise.all([
-    trigger(ch.restaurant(restaurantId), "order:new", order),
+    trigger([ch.restaurant(restaurantId), ch.kitchen(restaurantId)], "order:new", order),
     trigger(ch.table(restaurantId, tableId), "order:updated", order),
   ]);
 }

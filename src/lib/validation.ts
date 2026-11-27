@@ -145,6 +145,7 @@ export const tableUpdateSchema = z.object({
     .optional(),
   isActive: z.boolean().optional(),
   regenerateQr: z.boolean().optional(),
+  closeSession: z.boolean().optional(),
 });
 
 export const settingsUpdateSchema = z.object({

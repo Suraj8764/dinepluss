@@ -23,6 +23,7 @@ interface ServiceReq {
 interface WaiterViewProps {
   readyOrders: WaiterOrder[];
   serviceRequests: ServiceReq[];
+  currencySymbol?: string;
   restaurantName: string;
 }
 
@@ -41,7 +42,7 @@ const REQUEST_ICONS: Record<string, string> = {
   turnover_clean: "🧹",
 };
 
-export default function WaiterView({ readyOrders: initial, serviceRequests: initialReqs, restaurantName }: WaiterViewProps) {
+export default function WaiterView({ readyOrders: initial, serviceRequests: initialReqs, currencySymbol = "₹", restaurantName }: WaiterViewProps) {
   const [orders, setOrders] = useState<WaiterOrder[]>(initial);
   const [requests, setRequests] = useState<ServiceReq[]>(initialReqs);
   const [prevInitial, setPrevInitial] = useState(initial);
@@ -191,7 +192,7 @@ export default function WaiterView({ readyOrders: initial, serviceRequests: init
                     Table {order.tableNumber}
                   </span>
                   <span className="text-sm font-semibold" style={{ color: "var(--stitch-primary)" }}>
-                    ${order.total?.toFixed(2)}
+                    {currencySymbol}{order.total?.toFixed(2)}
                   </span>
                 </div>
                 <ul className="space-y-1 mb-4">

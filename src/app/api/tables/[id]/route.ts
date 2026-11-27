@@ -12,6 +12,7 @@ import {
 } from "@/lib/qr";
 import { syncTableQrCodeRecord } from "@/lib/qr-session";
 import { emitTableUpdated } from "@/lib/realtime";
+import { revokeTableSessions } from "@/lib/table-session";
 import { getTenantDb } from "@/lib/tenant-db";
 import { tableUpdateSchema } from "@/lib/validation";
 import { writeAudit } from "@/server/services/audit";
@@ -37,7 +38,8 @@ export async function PATCH(
       parsed.label !== undefined ||
       parsed.zone !== undefined ||
       parsed.capacity !== undefined ||
-      parsed.isActive !== undefined;
+      parsed.isActive !== undefined ||
+      parsed.closeSession !== undefined;
     if (editsTableProps && !hasPermission(role, "tables:write")) {
       throw new ForbiddenError("You do not have permission to modify table settings");
     }
@@ -60,6 +62,10 @@ export async function PATCH(
     if (parsed.capacity !== undefined) patch.capacity = parsed.capacity;
     if (parsed.status !== undefined) patch.status = parsed.status;
     if (typeof parsed.isActive === "boolean") patch.isActive = parsed.isActive;
+    if (parsed.closeSession) {
+      patch.status = parsed.status ?? "available";
+      patch.currentGuestCount = 0;
+    }
 
     let nextQrToken = table.qrToken;
     let qrRotated = false;
@@ -78,6 +84,15 @@ export async function PATCH(
       rotate: qrRotated,
       active: updatedTable.isActive,
     });
+
+    if (
+      parsed.closeSession ||
+      qrRotated ||
+      parsed.isActive === false ||
+      (parsed.status === "available" && table.status !== "available")
+    ) {
+      await revokeTableSessions(db, updatedTable._id);
+    }
 
     if (qrRotated) {
       await writeAudit({

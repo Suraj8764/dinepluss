@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { QrCode } from "lucide-react";
+import { LogOut, QrCode } from "lucide-react";
 
 type TableStatus =
   | "available"
@@ -79,6 +79,27 @@ export default function TableManager({
           t._id === tableId ? { ...t, isActive: !currentActive } : t
         )
       );
+    }
+  }
+
+  async function closeTableSession(tableId: string) {
+    setError("");
+    const res = await fetch(`/api/tables/${tableId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ closeSession: true }),
+    });
+    if (res.ok) {
+      setTables((prev) =>
+        prev.map((t) =>
+          t._id === tableId
+            ? { ...t, status: "available", activeOrderStatus: undefined }
+            : t
+        )
+      );
+    } else {
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || "Failed to close table session");
     }
   }
 
@@ -391,6 +412,36 @@ export default function TableManager({
                   </option>
                 ))}
               </select>
+              <div className="flex gap-2">
+                <Link
+                  href={`/admin/qr?table=${table._id}`}
+                  className="flex-1 py-1.5 px-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1"
+                  style={{
+                    background: "var(--stitch-surface-container-lowest)",
+                    borderColor: "var(--stitch-outline-variant)",
+                    color: "var(--stitch-on-surface)",
+                  }}
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  View QR
+                </Link>
+                {canManageTables && (
+                  <button
+                    type="button"
+                    onClick={() => closeTableSession(table._id)}
+                    className="flex-1 py-1.5 px-2 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
+                    style={{
+                      background: "var(--stitch-surface-container-lowest)",
+                      borderColor: "var(--stitch-outline-variant)",
+                      color: "var(--stitch-primary)",
+                    }}
+                    title="End active customer sessions and reset table to available"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    Close Session
+                  </button>
+                )}
+              </div>
               {canManageTables && (
                 <button
                   type="button"

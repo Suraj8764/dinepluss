@@ -5,6 +5,11 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { handleApiError, roundCurrency } from "@/lib/api-utils";
 import { resolveValidatedTableContext } from "@/lib/qr-session";
 import { emitOrderPlaced, emitTableUpdated } from "@/lib/realtime";
+import {
+  getLatestTableSessionResetAt,
+  tableSessionCookieName,
+  validateOrEnsureCustomerSession,
+} from "@/lib/table-session";
 import { placeOrderSchema } from "@/lib/validation";
 
 export async function GET(req: NextRequest) {
@@ -15,6 +20,7 @@ export async function GET(req: NextRequest) {
     const restaurantSlug = searchParams.get("restaurantSlug");
     const tableNumber = searchParams.get("tableNumber");
     const tableToken = searchParams.get("tableToken");
+    const guestSessionId = searchParams.get("guestSessionId");
 
     if (!restaurantSlug || !tableToken) {
       return NextResponse.json(
@@ -38,21 +44,34 @@ export async function GET(req: NextRequest) {
 
     const { table, db } = validated;
 
+    let sessionClosed = false;
+    if (guestSessionId && guestSessionId.trim() !== "") {
+      const guestSession = await db.customerSessions.findOne({
+        sessionId: guestSessionId.trim(),
+      });
+      if (guestSession && (guestSession.revokedAt || new Date(guestSession.expiresAt) <= new Date())) {
+        sessionClosed = true;
+      }
+    }
+
+    const lastResetAt = await getLatestTableSessionResetAt(db, table._id);
+    const orderFilter = lastResetAt
+      ? { tableId: table._id, createdAt: { $gt: lastResetAt } }
+      : { tableId: table._id };
+    const reqFilter = lastResetAt
+      ? { tableId: table._id, status: { $ne: "resolved" }, createdAt: { $gt: lastResetAt } }
+      : { tableId: table._id, status: { $ne: "resolved" } };
+
     const [orders, serviceRequests] = await Promise.all([
-      db.orders.find(
-        { tableId: table._id },
-        { sort: { createdAt: -1 }, limit: 30 }
-      ),
-      db.serviceRequests.find(
-        { tableId: table._id, status: { $ne: "resolved" } },
-        { sort: { createdAt: -1 } }
-      ),
+      db.orders.find(orderFilter, { sort: { createdAt: -1 }, limit: 30 }),
+      db.serviceRequests.find(reqFilter, { sort: { createdAt: -1 } }),
     ]);
 
     return NextResponse.json({
       orders,
       serviceRequests,
       tableStatus: table.status,
+      sessionClosed,
     });
   } catch (err) {
     return handleApiError(err);
@@ -87,6 +106,13 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const cookieToken = req.cookies.get(tableSessionCookieName(table._id))?.value ?? null;
+    const customerSession = await validateOrEnsureCustomerSession(db, {
+      table,
+      guestSessionId: parsed.guestSessionId,
+      cookieToken,
+    });
 
     // Prevent duplicate submissions using client idempotencyKey
     if (parsed.idempotencyKey) {
@@ -224,7 +250,7 @@ export async function POST(req: NextRequest) {
         tableZone: table.zone,
         orderNumber,
         idempotencyKey: parsed.idempotencyKey,
-        guestSessionId: parsed.guestSessionId,
+        guestSessionId: customerSession.sessionId,
         guestLabel: parsed.guestLabel?.trim() || "Verified Seated",
         courseBadge:
           builtItems.some((i) => i.station === "grill")

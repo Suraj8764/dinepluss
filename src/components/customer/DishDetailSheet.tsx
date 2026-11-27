@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Minus, Plus, Sparkles, Wine, X, Check } from "lucide-react";
+import { Minus, Plus, Sparkles, Wine, X, Check, UtensilsCrossed } from "lucide-react";
 import type { MenuItemDTO, RestaurantSettingsDTO } from "@/types/platform";
 
 export interface CartSelection {
@@ -24,51 +24,65 @@ export interface CartItemInput {
 
 interface DishDetailSheetProps {
   dish: MenuItemDTO | null;
+  editingEntry?: CartItemInput | null;
   currencySymbol: string;
   settings: RestaurantSettingsDTO | null;
   onClose: () => void;
-  onAddToCart: (item: CartItemInput) => void;
+  onAddToCart: (item: CartItemInput, replaceCartKey?: string) => void;
+}
+
+function buildInitialMap(
+  dish: MenuItemDTO | null,
+  editingEntry?: CartItemInput | null
+): Record<string, string[]> {
+  if (!dish) return {};
+  const initial: Record<string, string[]> = {};
+  if (editingEntry && editingEntry.menuItem._id === dish._id) {
+    for (const group of dish.customizations) {
+      initial[group.id] = editingEntry.selectedCustomizations
+        .filter((c) => c.groupId === group.id)
+        .map((c) => c.optionId);
+    }
+    return initial;
+  }
+  for (const group of dish.customizations) {
+    if (group.required && group.options.length > 0) {
+      initial[group.id] = [group.options[0].id];
+    } else {
+      initial[group.id] = [];
+    }
+  }
+  return initial;
 }
 
 export function DishDetailSheet({
   dish,
+  editingEntry = null,
   currencySymbol,
   settings,
   onClose,
   onAddToCart,
 }: DishDetailSheetProps) {
-  const [quantity, setQuantity] = useState(1);
-  const [selectedMap, setSelectedMap] = useState<Record<string, string[]>>(() => {
-    if (!dish) return {};
-    const initial: Record<string, string[]> = {};
-    for (const group of dish.customizations) {
-      if (group.required && group.options.length > 0) {
-        initial[group.id] = [group.options[0].id];
-      } else {
-        initial[group.id] = [];
-      }
-    }
-    return initial;
-  });
-  const [addPairing, setAddPairing] = useState(false);
-  const [specialInstructions, setSpecialInstructions] = useState("");
+  const activeKey = dish ? `${dish._id}::${editingEntry?.cartKey ?? "new"}` : null;
 
-  // Reset defaults whenever a different dish opens
-  const [lastDishId, setLastDishId] = useState<string | null>(dish?._id ?? null);
-  if (dish && dish._id !== lastDishId) {
-    setLastDishId(dish._id);
-    setQuantity(1);
-    setAddPairing(false);
-    setSpecialInstructions("");
-    const initial: Record<string, string[]> = {};
-    for (const group of dish.customizations) {
-      if (group.required && group.options.length > 0) {
-        initial[group.id] = [group.options[0].id];
-      } else {
-        initial[group.id] = [];
-      }
-    }
-    setSelectedMap(initial);
+  const [quantity, setQuantity] = useState(() => editingEntry?.quantity ?? 1);
+  const [selectedMap, setSelectedMap] = useState<Record<string, string[]>>(() =>
+    buildInitialMap(dish, editingEntry)
+  );
+  const [addPairing, setAddPairing] = useState(() => Boolean(editingEntry?.addPairing));
+  const [specialInstructions, setSpecialInstructions] = useState(
+    () => editingEntry?.specialInstructions ?? ""
+  );
+  const [imgError, setImgError] = useState(false);
+
+  const [lastActiveKey, setLastActiveKey] = useState<string | null>(activeKey);
+  if (activeKey && activeKey !== lastActiveKey && dish) {
+    setLastActiveKey(activeKey);
+    setQuantity(editingEntry?.quantity ?? 1);
+    setAddPairing(Boolean(editingEntry?.addPairing));
+    setSpecialInstructions(editingEntry?.specialInstructions ?? "");
+    setSelectedMap(buildInitialMap(dish, editingEntry));
+    setImgError(false);
   }
 
   const selectedCustomizations: CartSelection[] = useMemo(() => {
@@ -118,15 +132,18 @@ export function DishDetailSheet({
       .sort()
       .join("|");
     const cartKey = `${dish._id}__${sig}__${addPairing ? "pair" : "nopair"}__${specialInstructions.trim()}`;
-    onAddToCart({
-      cartKey,
-      menuItem: dish,
-      quantity,
-      selectedCustomizations,
-      addPairing,
-      specialInstructions: specialInstructions.trim(),
-      unitTotal,
-    });
+    onAddToCart(
+      {
+        cartKey,
+        menuItem: dish,
+        quantity,
+        selectedCustomizations,
+        addPairing,
+        specialInstructions: specialInstructions.trim(),
+        unitTotal,
+      },
+      editingEntry?.cartKey
+    );
     onClose();
   };
 
@@ -140,18 +157,24 @@ export function DishDetailSheet({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Hero Image */}
-        <div className="relative h-56 w-full shrink-0 bg-surface-container">
-          <img
-            src={dish.imageUrl}
-            alt={dish.name}
-            className="w-full h-full object-cover"
-          />
+        <div className="relative h-56 w-full shrink-0 bg-surface-container flex items-center justify-center">
+          {dish.imageUrl && !imgError ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={dish.imageUrl}
+              alt={dish.name}
+              onError={() => setImgError(true)}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <UtensilsCrossed className="w-12 h-12 text-on-surface-variant/40" />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dish details"
-            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-bright/90 text-on-surface flex items-center justify-center shadow-md hover:bg-surface"
+            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-bright/90 text-on-surface flex items-center justify-center shadow-md hover:bg-surface cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -238,7 +261,7 @@ export function DishDetailSheet({
                         onClick={() =>
                           toggleOption(group.id, opt.id, group.multiSelect)
                         }
-                        className={`w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-left transition-all border ${
+                        className={`w-full px-3.5 py-2.5 rounded-xl flex items-center justify-between text-left transition-all border cursor-pointer ${
                           isSelected
                             ? "bg-surface-container-low border-primary-container"
                             : "bg-surface-container-lowest border-outline-variant/60 hover:bg-surface-container-low"
@@ -281,7 +304,7 @@ export function DishDetailSheet({
               <button
                 type="button"
                 onClick={() => setAddPairing((p) => !p)}
-                className={`p-3.5 rounded-xl border flex items-center justify-between transition-all ${
+                className={`p-3.5 rounded-xl border flex items-center justify-between transition-all cursor-pointer ${
                   addPairing
                     ? "bg-tertiary-container/15 border-tertiary"
                     : "bg-surface-container-low border-outline-variant/60"
@@ -321,13 +344,13 @@ export function DishDetailSheet({
           {/* Special Preparation Instructions */}
           <div className="flex flex-col gap-1.5">
             <label className="font-label-md text-label-md text-on-surface">
-              Preparation Notes & Allergies
+              Preparation Notes &amp; Allergies
             </label>
             <textarea
               rows={2}
               value={specialInstructions}
               onChange={(e) => setSpecialInstructions(e.target.value)}
-              placeholder="e.g., Extra shaved truffle, strictly no garlic, sauce on side..."
+              placeholder="e.g., Less spicy, strictly no garlic, sauce on side..."
               className="w-full rounded-xl bg-surface-container-low border border-outline-variant/60 px-3 py-2 text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary"
             />
           </div>
@@ -339,7 +362,7 @@ export function DishDetailSheet({
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface"
+              className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface cursor-pointer"
               aria-label="Decrease quantity"
             >
               <Minus className="w-4 h-4" />
@@ -350,7 +373,7 @@ export function DishDetailSheet({
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-              className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface"
+              className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface cursor-pointer"
               aria-label="Increase quantity"
             >
               <Plus className="w-4 h-4" />
@@ -360,9 +383,15 @@ export function DishDetailSheet({
             type="button"
             disabled={!dish.isAvailable}
             onClick={handleConfirm}
-            className="flex-1 h-12 rounded-full bg-primary-container hover:bg-primary disabled:opacity-50 text-on-primary font-label-lg text-label-lg font-semibold flex items-center justify-between px-5 shadow-md active:scale-[0.99] transition-all"
+            className="flex-1 h-12 rounded-full bg-primary-container hover:bg-primary disabled:opacity-50 text-on-primary font-label-lg text-label-lg font-semibold flex items-center justify-between px-5 shadow-md active:scale-[0.99] transition-all cursor-pointer"
           >
-            <span>{dish.isAvailable ? "Add Course" : "Currently Unavailable"}</span>
+            <span>
+              {!dish.isAvailable
+                ? "Currently Unavailable"
+                : editingEntry
+                ? "Update Item"
+                : "Add to Cart"}
+            </span>
             <span>
               {currencySymbol}
               {lineTotal.toFixed(2)}

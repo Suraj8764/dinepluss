@@ -4,6 +4,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { handleApiError } from "@/lib/api-utils";
 import { resolveValidatedTableContext } from "@/lib/qr-session";
 import { emitServiceRequest, emitTableUpdated } from "@/lib/realtime";
+import { tableSessionCookieName, validateOrEnsureCustomerSession } from "@/lib/table-session";
 import { createServiceRequestSchema } from "@/lib/validation";
 
 export async function POST(req: NextRequest) {
@@ -28,11 +29,22 @@ export async function POST(req: NextRequest) {
 
     const { restaurant, table, db } = validated;
 
+    const cookieToken = req.cookies.get(tableSessionCookieName(table._id))?.value ?? null;
+    let activeGuestSessionId = parsed.guestSessionId?.trim();
+    if (activeGuestSessionId && activeGuestSessionId.length >= 4) {
+      const customerSession = await validateOrEnsureCustomerSession(db, {
+        table,
+        guestSessionId: activeGuestSessionId,
+        cookieToken,
+      });
+      activeGuestSessionId = customerSession.sessionId;
+    }
+
     const serviceRequest = await db.serviceRequests.create({
       tableId: table._id,
       tableNumber: table.tableNumber,
       tableZone: table.zone,
-      guestSessionId: parsed.guestSessionId,
+      guestSessionId: activeGuestSessionId,
       type: parsed.type,
       note: parsed.note,
       status: "active",

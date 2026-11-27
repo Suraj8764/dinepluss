@@ -19,7 +19,7 @@ export default async function WaiterPage() {
     ServiceRequest.find({ restaurantId: session.restaurantId, status: "active" })
       .sort({ createdAt: -1 })
       .lean(),
-    Restaurant.findById(session.restaurantId).select("name").lean(),
+    Restaurant.findById(session.restaurantId).select("name currencySymbol").lean(),
   ]);
 
   const plainOrders = (readyOrders as unknown as Record<string, unknown>[]).map((o) => ({
@@ -45,6 +45,7 @@ export default async function WaiterPage() {
     <WaiterView
       readyOrders={plainOrders}
       serviceRequests={plainRequests}
+      currencySymbol={(restaurant as { currencySymbol?: string } | null)?.currencySymbol ?? "₹"}
       restaurantName={(restaurant as { name?: string } | null)?.name ?? session.restaurantSlug}
     />
   );

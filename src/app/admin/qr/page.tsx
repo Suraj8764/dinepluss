@@ -11,7 +11,12 @@ import QRStudio from "@/components/admin/QRStudio";
 
 export const dynamic = "force-dynamic";
 
-export default async function QRPage() {
+export default async function QRPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ table?: string }>;
+}) {
+  const { table: selectedTableParam } = await searchParams;
   const session = await getStaffSession();
   if (!session) redirect("/login");
   if (session.role === "super_admin") redirect("/super-admin");
@@ -74,6 +79,7 @@ export default async function QRPage() {
       restaurantSlug={restaurant.slug}
       restaurantName={restaurant.name}
       initialIsPublished={Boolean(restaurant.isPublished)}
+      initialSelectedTableId={selectedTableParam}
       resolvedBaseUrl={baseUrl}
       canManageQr={hasPermission(role, "qr:manage")}
       canPublish={hasPermission(role, "menu:publish")}

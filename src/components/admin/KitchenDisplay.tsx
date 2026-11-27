@@ -14,6 +14,7 @@ interface OrderItem {
 
 interface KitchenOrder {
   _id: string;
+  orderNumber?: string;
   tableNumber: string;
   status: string;
   items: OrderItem[];
@@ -149,6 +150,11 @@ export default function KitchenDisplay({ orders: initialOrders, restaurantName }
                     >
                       Table {order.tableNumber}
                     </span>
+                    {order.orderNumber && (
+                      <span className="text-xs font-mono ml-2 opacity-80">
+                        {order.orderNumber}
+                      </span>
+                    )}
                     {order.guestName && (
                       <span className="text-xs ml-2" style={{ color: "var(--stitch-on-surface-variant)" }}>
                         {order.guestName}

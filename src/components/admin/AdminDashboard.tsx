@@ -24,6 +24,7 @@ interface OrderItem {
 
 export interface DashboardOrder {
   _id: string;
+  orderNumber?: string;
   tableNumber: string;
   status: OrderStatus;
   items: OrderItem[];
@@ -54,6 +55,7 @@ interface DashboardProps {
   orders: DashboardOrder[];
   tables: DashboardTable[];
   serviceRequests: DashboardServiceReq[];
+  currencySymbol?: string;
   session: {
     restaurantName: string;
     name: string;
@@ -84,9 +86,11 @@ function timeAgo(iso: string) {
 
 function OrderCard({
   order,
+  currencySymbol,
   onStatusChange,
 }: {
   order: DashboardOrder;
+  currencySymbol: string;
   onStatusChange: (id: string, status: OrderStatus) => void;
 }) {
   const cfg = STATUS_CONFIG[order.status] ?? STATUS_CONFIG.pending;
@@ -153,6 +157,17 @@ function OrderCard({
             >
               Table {order.tableNumber}
             </span>
+            {order.orderNumber && (
+              <span
+                className="text-xs font-mono px-1.5 py-0.5 rounded"
+                style={{
+                  background: "var(--stitch-surface-container-high)",
+                  color: "var(--stitch-on-surface-variant)",
+                }}
+              >
+                {order.orderNumber}
+              </span>
+            )}
             {order.guestName && (
               <span className="text-xs" style={{ color: "var(--stitch-on-surface-variant)" }}>
                 · {order.guestName}
@@ -173,20 +188,34 @@ function OrderCard({
           </div>
         </div>
         <span className="text-base font-semibold" style={{ color: "var(--stitch-primary)" }}>
-          ₹{order.total?.toFixed(2)}
+          {currencySymbol}
+          {order.total?.toFixed(2)}
         </span>
       </div>
 
       {/* Items */}
       <ul className="space-y-1.5">
         {order.items?.map((item, i) => (
-          <li key={i} className="flex justify-between text-sm">
-            <span style={{ color: "var(--stitch-on-surface)" }}>
-              <span className="font-semibold">{item.quantity}×</span> {item.name}
-            </span>
-            <span style={{ color: "var(--stitch-on-surface-variant)" }}>
-              ₹{(item.unitPrice * item.quantity).toFixed(2)}
-            </span>
+          <li key={i} className="text-sm">
+            <div className="flex justify-between">
+              <span style={{ color: "var(--stitch-on-surface)" }}>
+                <span className="font-semibold">{item.quantity}×</span> {item.name}
+              </span>
+              <span style={{ color: "var(--stitch-on-surface-variant)" }}>
+                {currencySymbol}
+                {(item.unitPrice * item.quantity).toFixed(2)}
+              </span>
+            </div>
+            {item.customizations && item.customizations.length > 0 && (
+              <p className="text-xs" style={{ color: "var(--stitch-on-surface-variant)" }}>
+                {item.customizations.map((c) => `${c.label}: ${c.choice}`).join(" • ")}
+              </p>
+            )}
+            {item.specialInstructions && (
+              <p className="text-xs italic" style={{ color: "var(--stitch-primary)" }}>
+                Note: {item.specialInstructions}
+              </p>
+            )}
           </li>
         ))}
       </ul>
@@ -271,6 +300,7 @@ export default function AdminDashboard({
   orders: initialOrders,
   tables,
   serviceRequests: initialReqs,
+  currencySymbol = "₹",
   session,
 }: DashboardProps) {
   const [orders, setOrders] = useState<DashboardOrder[]>(initialOrders);
@@ -368,7 +398,7 @@ export default function AdminDashboard({
         {[
           { label: "Active Orders", value: kpi.active, icon: ChefHat },
           { label: "Table Occupancy", value: `${kpi.occupied}/${kpi.total}`, icon: Bell },
-          { label: "Session Revenue", value: `$${kpi.revenue.toFixed(0)}`, icon: Truck },
+          { label: "Session Revenue", value: `${currencySymbol}${kpi.revenue.toFixed(0)}`, icon: Truck },
           { label: "Service Requests", value: serviceReqs.length, icon: AlertTriangle },
         ].map((card) => (
           <div
@@ -450,7 +480,12 @@ export default function AdminDashboard({
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {filtered.map((order) => (
-                <OrderCard key={order._id} order={order} onStatusChange={handleStatusChange} />
+                <OrderCard
+                  key={order._id}
+                  order={order}
+                  currencySymbol={currencySymbol}
+                  onStatusChange={handleStatusChange}
+                />
               ))}
             </div>
           )}

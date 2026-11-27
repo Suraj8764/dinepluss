@@ -105,11 +105,13 @@ export async function provisionRestaurant(actor: Actor, input: ProvisionRestaura
           monogram: input.name.trim().charAt(0).toUpperCase() || "D",
           onboardingCompleted: false,
           onboardingStep: 1,
-          isPublished: false,
+          isPublished: true,
         });
         console.log("[provision] Restaurant created successfully:", restaurant._id);
-      } catch (err: any) {
-        console.log("[provision] Create attempt failed:", err.message, err.code);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        const code = typeof err === "object" && err !== null && "code" in err ? (err as { code?: unknown }).code : undefined;
+        console.log("[provision] Create attempt failed:", msg, code);
         if (!(err instanceof DuplicateKeyError) || attempt === 4) {
           if (err instanceof DuplicateKeyError) {
             console.log("[provision] Duplicate key error");

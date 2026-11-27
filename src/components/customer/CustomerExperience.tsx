@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
   BellRing,
   CheckCircle2,
@@ -9,10 +10,13 @@ import {
   Clock,
   Droplets,
   Headset,
+  MapPin,
   Mic,
   Moon,
+  Phone,
   Plus,
   ReceiptText,
+  RefreshCw,
   Search,
   Sparkles,
   Sun,
@@ -82,32 +86,37 @@ export function CustomerExperience({
   const [dietaryFilter, setDietaryFilter] = useState<string | null>(null);
 
   const [selectedDish, setSelectedDish] = useState<MenuItemDTO | null>(null);
+  const [editingCartEntry, setEditingCartEntry] = useState<CartItemInput | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<CartItemInput[]>([]);
+  const [cartHydrated, setCartHydrated] = useState(false);
   const [submittingOrder, setSubmittingOrder] = useState(false);
+  const [orderError, setOrderError] = useState<string | null>(null);
+  const [lastPlacedOrder, setLastPlacedOrder] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-
-  const [guestSessionId] = useState<string>(() => {
-    if (typeof window !== "undefined") {
-      const storageKey = `dineplus_guest_${initialRestaurant.slug}_${initialTable.tableNumber}`;
-      const existing = window.localStorage.getItem(storageKey);
-      if (existing) return existing;
-      const fresh = `guest-${Math.random().toString(36).slice(2, 10)}`;
-      window.localStorage.setItem(storageKey, fresh);
-      return fresh;
-    }
-    return `guest-${initialTable.tableNumber}`;
-  });
+  const [guestSessionId, setGuestSessionId] = useState<string>("");
+  const [sessionClosed, setSessionClosed] = useState(false);
+  const [startingSession, setStartingSession] = useState(false);
+  const [logoFailed, setLogoFailed] = useState(false);
+  const [coverFailed, setCoverFailed] = useState(false);
+  const [failedDishImages, setFailedDishImages] = useState<Record<string, boolean>>({});
+  const submittingRef = useRef(false);
+  const idempotencyKeyRef = useRef<string | null>(null);
 
   // Bill view only. Payment is always confirmed by staff, never by the guest's browser.
   const [billTipPercent, setBillTipPercent] = useState(15);
   const [splitCount, setSplitCount] = useState(1);
 
+  const guestStorageKey = `dineplus_guest_${initialRestaurant.slug}_${initialTable.tableNumber}`;
+  const cartStorageKey = guestSessionId
+    ? `dineplus_cart_${restaurant.slug}_${table.tableNumber}_${guestSessionId}`
+    : null;
+
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
     setTimeout(() => {
       setToastMsg((curr) => (curr === msg ? null : curr));
-    }, 2800);
+    }, 3200);
   }, []);
 
   const refreshMenu = useCallback(async () => {
@@ -115,6 +124,8 @@ export function CustomerExperience({
       const res = await fetch(
         `/api/public/menu?restaurantSlug=${encodeURIComponent(
           restaurant.slug
+        )}&tableNumber=${encodeURIComponent(
+          table.tableNumber
         )}&token=${encodeURIComponent(table.qrToken)}`
       );
       if (!res.ok) return;
@@ -127,34 +138,176 @@ export function CustomerExperience({
     } catch {
       // ignore transient network errors
     }
-  }, [restaurant.slug, table.qrToken]);
+  }, [restaurant.slug, table.tableNumber, table.qrToken]);
 
-  const refreshOrders = useCallback(async () => {
-    try {
-      const res = await fetch(
-        `/api/public/orders?restaurantSlug=${encodeURIComponent(
-          restaurant.slug
-        )}&tableToken=${encodeURIComponent(table.qrToken)}`
-      );
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data.orders) setOrders(data.orders);
-      if (data.serviceRequests) setServiceRequests(data.serviceRequests);
-    } catch {
-      // ignore
-    }
-  }, [restaurant.slug, table.qrToken]);
+  const refreshOrders = useCallback(
+    async (overrideSessionId?: string) => {
+      try {
+        const sid = overrideSessionId ?? guestSessionId;
+        const sidQuery = sid ? `&guestSessionId=${encodeURIComponent(sid)}` : "";
+        const res = await fetch(
+          `/api/public/orders?restaurantSlug=${encodeURIComponent(
+            restaurant.slug
+          )}&tableNumber=${encodeURIComponent(
+            table.tableNumber
+          )}&tableToken=${encodeURIComponent(table.qrToken)}${sidQuery}`
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.orders) setOrders(data.orders);
+        if (data.serviceRequests) setServiceRequests(data.serviceRequests);
+        if (data.sessionClosed) setSessionClosed(true);
+      } catch {
+        // ignore
+      }
+    },
+    [restaurant.slug, table.tableNumber, table.qrToken, guestSessionId]
+  );
 
+  // Initialize per-customer table session & restore independent cart from localStorage
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial data load; component is replaced in P4
-    refreshOrders();
-  }, [refreshOrders]);
+    let cancelled = false;
 
-  // Fallback when the websocket is blocked or drops: keep order status fresh by polling.
+    async function initSession() {
+      const storedSid = window.localStorage.getItem(guestStorageKey);
+      if (storedSid) {
+        const savedCartRaw = window.localStorage.getItem(
+          `dineplus_cart_${initialRestaurant.slug}_${initialTable.tableNumber}_${storedSid}`
+        );
+        if (savedCartRaw) {
+          try {
+            const parsedCart = JSON.parse(savedCartRaw) as CartItemInput[];
+            if (Array.isArray(parsedCart) && !cancelled) {
+              setCart(parsedCart);
+            }
+          } catch {
+            // ignore corrupted cart cache
+          }
+        }
+      }
+
+      try {
+        const res = await fetch("/api/public/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            restaurantSlug: initialRestaurant.slug,
+            tableNumber: initialTable.tableNumber,
+            tableToken: initialTable.qrToken,
+            guestSessionId: storedSid || undefined,
+          }),
+        });
+        if (!res.ok) {
+          const fallbackSid =
+            storedSid || `guest-${Math.random().toString(36).slice(2, 10)}`;
+          if (!cancelled) {
+            window.localStorage.setItem(guestStorageKey, fallbackSid);
+            setGuestSessionId(fallbackSid);
+            setCartHydrated(true);
+            void refreshOrders(fallbackSid);
+          }
+          return;
+        }
+        const data = await res.json();
+        if (cancelled) return;
+
+        if (data.sessionClosed) {
+          setSessionClosed(true);
+          if (storedSid) setGuestSessionId(storedSid);
+          setCartHydrated(true);
+          void refreshOrders(storedSid || undefined);
+          return;
+        }
+
+        const activeSid = String(data.sessionId || storedSid || "");
+        if (activeSid) {
+          window.localStorage.setItem(guestStorageKey, activeSid);
+          if (activeSid !== storedSid) {
+            const savedCartRaw = window.localStorage.getItem(
+              `dineplus_cart_${initialRestaurant.slug}_${initialTable.tableNumber}_${activeSid}`
+            );
+            if (savedCartRaw) {
+              try {
+                const parsedCart = JSON.parse(savedCartRaw) as CartItemInput[];
+                if (Array.isArray(parsedCart)) setCart(parsedCart);
+              } catch {}
+            }
+          }
+          setGuestSessionId(activeSid);
+          setSessionClosed(false);
+          setCartHydrated(true);
+          void refreshOrders(activeSid);
+        }
+      } catch {
+        const fallbackSid =
+          storedSid || `guest-${Math.random().toString(36).slice(2, 10)}`;
+        if (!cancelled) {
+          window.localStorage.setItem(guestStorageKey, fallbackSid);
+          setGuestSessionId(fallbackSid);
+          setCartHydrated(true);
+          void refreshOrders(fallbackSid);
+        }
+      }
+    }
+
+    void initSession();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialRestaurant.slug, initialTable.tableNumber, initialTable.qrToken, guestStorageKey]);
+
+  // Persist this customer's cart independently in localStorage whenever it changes
+  useEffect(() => {
+    if (!cartHydrated || !cartStorageKey) return;
+    try {
+      window.localStorage.setItem(cartStorageKey, JSON.stringify(cart));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [cart, cartHydrated, cartStorageKey]);
+
+  const handleStartNewSession = async () => {
+    setStartingSession(true);
+    setOrderError(null);
+    try {
+      if (cartStorageKey) {
+        window.localStorage.removeItem(cartStorageKey);
+      }
+      const res = await fetch("/api/public/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          restaurantSlug: restaurant.slug,
+          tableNumber: table.tableNumber,
+          tableToken: table.qrToken,
+          startFresh: true,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.sessionId) {
+        showToast(data.error || "Unable to start a new table session");
+        return;
+      }
+      window.localStorage.setItem(guestStorageKey, data.sessionId);
+      setGuestSessionId(data.sessionId);
+      setCart([]);
+      setSessionClosed(false);
+      idempotencyKeyRef.current = null;
+      await refreshOrders(data.sessionId);
+      showToast(`Started new dining session at Table ${table.tableNumber}`);
+    } catch {
+      showToast("Network error starting new session");
+    } finally {
+      setStartingSession(false);
+    }
+  };
+
+  // Fallback when websocket is blocked or drops: poll order status updates.
   useEffect(() => {
     const timer = setInterval(() => {
-      refreshOrders();
-    }, 20000);
+      void refreshOrders();
+    }, 10000);
     return () => clearInterval(timer);
   }, [refreshOrders]);
 
@@ -231,8 +384,9 @@ export function CustomerExperience({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           restaurantSlug: restaurant.slug,
+          tableNumber: table.tableNumber,
           tableToken: table.qrToken,
-          guestSessionId,
+          guestSessionId: guestSessionId || undefined,
           type,
           note,
         }),
@@ -243,6 +397,9 @@ export function CustomerExperience({
         showToast(toastText);
       } else {
         const err = await res.json();
+        if (res.status === 403 && String(err.error || "").toLowerCase().includes("session")) {
+          setSessionClosed(true);
+        }
         showToast(err.error || "Unable to send request");
       }
     } catch {
@@ -250,22 +407,30 @@ export function CustomerExperience({
     }
   };
 
-  const handleAddToCart = (entry: CartItemInput) => {
+  const handleAddToCart = (entry: CartItemInput, replaceCartKey?: string) => {
+    idempotencyKeyRef.current = null;
+    setOrderError(null);
     setCart((prev) => {
-      const existing = prev.find((i) => i.cartKey === entry.cartKey);
+      const filtered = replaceCartKey
+        ? prev.filter((i) => i.cartKey !== replaceCartKey)
+        : prev;
+      const existing = filtered.find((i) => i.cartKey === entry.cartKey);
       if (existing) {
-        return prev.map((i) =>
+        return filtered.map((i) =>
           i.cartKey === entry.cartKey
             ? { ...i, quantity: i.quantity + entry.quantity }
             : i
         );
       }
-      return [...prev, entry];
+      return [...filtered, entry];
     });
+    setEditingCartEntry(null);
     showToast(
-      `${entry.menuItem.name} (${restaurant.currencySymbol}${entry.unitTotal.toFixed(
-        2
-      )}) added to Order`
+      replaceCartKey
+        ? `Updated ${entry.menuItem.name} in Order`
+        : `${entry.menuItem.name} (${restaurant.currencySymbol}${entry.unitTotal.toFixed(
+            2
+          )}) added to Order`
     );
   };
 
@@ -275,6 +440,7 @@ export function CustomerExperience({
       return;
     }
     if (dish.customizations.length > 0) {
+      setEditingCartEntry(null);
       setSelectedDish(dish);
       return;
     }
@@ -290,6 +456,8 @@ export function CustomerExperience({
   };
 
   const handleUpdateCartQty = (cartKey: string, delta: number) => {
+    idempotencyKeyRef.current = null;
+    setOrderError(null);
     setCart((prev) =>
       prev
         .map((i) =>
@@ -300,20 +468,40 @@ export function CustomerExperience({
   };
 
   const handleRemoveCartItem = (cartKey: string) => {
+    idempotencyKeyRef.current = null;
+    setOrderError(null);
     setCart((prev) => prev.filter((i) => i.cartKey !== cartKey));
   };
 
   const handleSubmitOrder = async (tipPercent: number) => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || submittingRef.current) return;
+    submittingRef.current = true;
     setSubmittingOrder(true);
+    setOrderError(null);
+
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = `ord_${Date.now().toString(36)}_${Math.random()
+        .toString(36)
+        .slice(2, 10)}`;
+    }
+
+    let activeSid = guestSessionId;
+    if (!activeSid) {
+      activeSid = `guest-${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(guestStorageKey, activeSid);
+      setGuestSessionId(activeSid);
+    }
+
     try {
       const res = await fetch("/api/public/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           restaurantSlug: restaurant.slug,
+          tableNumber: table.tableNumber,
           tableToken: table.qrToken,
-          guestSessionId,
+          idempotencyKey: idempotencyKeyRef.current,
+          guestSessionId: activeSid,
           tipPercent,
           items: cart.map((c) => ({
             menuItemId: c.menuItem._id,
@@ -329,17 +517,30 @@ export function CustomerExperience({
       });
       const data = await res.json();
       if (!res.ok) {
-        showToast(data.error || "Could not place order");
+        const errMsg = data.error || "Could not place order";
+        setOrderError(errMsg);
+        if (res.status === 403 && errMsg.toLowerCase().includes("session")) {
+          setSessionClosed(true);
+        }
+        showToast(errMsg);
         return;
       }
-      setOrders((prev) => [data.order, ...prev]);
+      idempotencyKeyRef.current = null;
+      setOrders((prev) => {
+        if (prev.some((o) => o._id === data.order._id)) return prev;
+        return [data.order, ...prev];
+      });
+      setLastPlacedOrder(data.order.orderNumber);
       setCart([]);
       setCartOpen(false);
       setActiveTab("kitchen-live");
-      showToast(`Order ${data.order.orderNumber} sent to restaurant host!`);
+      showToast(`Order ${data.order.orderNumber} sent to restaurant & kitchen!`);
     } catch {
-      showToast("Network error placing order");
+      const msg = "Network error placing order. Please retry.";
+      setOrderError(msg);
+      showToast(msg);
     } finally {
+      submittingRef.current = false;
       setSubmittingOrder(false);
     }
   };
@@ -349,8 +550,13 @@ export function CustomerExperience({
       if (selectedCategoryId !== "all" && item.categoryId !== selectedCategoryId) {
         return false;
       }
-      if (dietaryFilter && !item.dietaryTags.includes(dietaryFilter)) {
-        return false;
+      if (dietaryFilter) {
+        const lowerTags = item.dietaryTags.map((t) => t.toLowerCase());
+        if (dietaryFilter === "vegetarian") {
+          if (!item.isVeg && !lowerTags.includes("vegetarian")) return false;
+        } else if (!lowerTags.includes(dietaryFilter.toLowerCase())) {
+          return false;
+        }
       }
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase();
@@ -394,12 +600,14 @@ export function CustomerExperience({
   );
   const unpaidSubtotal = unpaidOrders.reduce((s, o) => s + o.subtotal, 0);
   const unpaidTax = unpaidOrders.reduce((s, o) => s + o.taxAmount, 0);
+  const unpaidServiceCharge = unpaidOrders.reduce((s, o) => s + (o.serviceCharge || 0), 0);
   const unpaidTip =
     unpaidSubtotal *
     ((settings?.enableGratuity !== false ? billTipPercent : 0) / 100);
-  const unpaidTotal = unpaidSubtotal + unpaidTax + unpaidTip;
+  const unpaidTotal = unpaidSubtotal + unpaidTax + unpaidServiceCharge + unpaidTip;
 
   const themeVars = computeThemeStyleVars(settings, darkMode);
+  const coverImage = restaurant.coverImageUrl || restaurant.heroImageUrl;
 
   const cardRounding =
     settings?.cardRadius === "sharp"
@@ -413,26 +621,39 @@ export function CustomerExperience({
       style={themeVars as React.CSSProperties}
       className={`${
         darkMode ? "dark" : ""
-      } bg-surface font-body-md text-on-surface flex flex-col min-h-screen transition-colors duration-300`}
+      } bg-surface font-body-md text-on-surface flex flex-col min-h-screen overflow-x-hidden transition-colors duration-300`}
     >
-      {/* Fixed Top Bar matching Stitch Customer Mobile Shell */}
+      {/* Fixed Top Bar */}
       <header className="fixed top-0 left-0 right-0 z-40 pt-safe bg-surface/85 backdrop-blur-xl border-b border-outline-variant/40 shadow-[0_1px_12px_rgba(29,27,21,0.04)]">
-        <div className="max-w-lg mx-auto h-20 px-gutter flex items-center justify-between">
+        <div className="max-w-lg mx-auto h-20 px-gutter flex items-center justify-between gap-2">
           <div className="flex flex-col justify-center min-w-0">
             <div className="flex items-center gap-2">
-              {settings?.headerMode !== "wordmark" && (
-                <span className="w-7 h-7 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center font-headline-sm text-xs shrink-0">
-                  {restaurant.monogram}
-                </span>
-              )}
+              {settings?.headerMode !== "wordmark" &&
+                (restaurant.logoUrl && !logoFailed ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={restaurant.logoUrl}
+                    alt={restaurant.name}
+                    onError={() => setLogoFailed(true)}
+                    className="w-7 h-7 rounded-md object-cover shrink-0 border border-outline-variant/40"
+                  />
+                ) : (
+                  <span className="w-7 h-7 rounded-md bg-primary-container text-on-primary-container flex items-center justify-center font-headline-sm text-xs shrink-0">
+                    {restaurant.monogram}
+                  </span>
+                ))}
               <span className="font-headline-sm text-headline-sm text-on-surface tracking-tight truncate">
                 {restaurant.name}
               </span>
             </div>
             <div className="flex items-center gap-1.5 mt-0.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse shrink-0" />
               <span className="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant truncate">
-                {table.label} • {table.zone}
+                Table {table.tableNumber}
+                {table.label && table.label !== `Table ${table.tableNumber}`
+                  ? ` (${table.label})`
+                  : ""}{" "}
+                • {table.zone}
               </span>
             </div>
           </div>
@@ -483,78 +704,153 @@ export function CustomerExperience({
 
       {/* Main Content */}
       <main className="flex flex-col w-full max-w-lg mx-auto pt-24 pb-36 px-margin gap-space-lg">
+        {sessionClosed && (
+          <section className="w-full rounded-2xl border border-error/50 bg-error-container/70 text-on-error-container p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 text-xs">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold">Table {table.tableNumber} Session Ended</p>
+                <p className="opacity-90 mt-0.5">
+                  Your previous session was closed. Start a new session to place fresh orders.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleStartNewSession}
+              disabled={startingSession}
+              className="px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md shrink-0 inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${startingSession ? "animate-spin" : ""}`} />
+              {startingSession ? "Starting…" : "Start New Session"}
+            </button>
+          </section>
+        )}
+
+        {!restaurant.isOpen && (
+          <section className="w-full rounded-2xl border border-outline-variant bg-error-container/50 text-on-error-container p-3.5 flex items-center gap-2.5 text-xs font-medium">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>
+              Ordering is temporarily paused by {restaurant.name}. You may still browse the menu.
+            </span>
+          </section>
+        )}
+
         {activeTab === "menu" && (
           <>
-            {/* Welcome & Table Hospitality Context Banner */}
+            {/* Welcome, Cover Banner & Restaurant Hospitality Info */}
             <section
-              className={`w-full bg-surface-container-low ${cardRounding} p-space-md shadow-sm relative overflow-hidden border border-outline-variant/40`}
+              className={`w-full bg-surface-container-low ${cardRounding} shadow-sm relative overflow-hidden border border-outline-variant/40`}
             >
-              <div className="flex items-start justify-between relative z-10">
-                <div className="flex flex-col gap-1 pr-2">
-                  <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary flex items-center gap-1.5 font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-                    {darkMode
-                      ? "Intimate Evening Service Activated"
-                      : "Intimate Service Activated"}
-                  </span>
-                  <h1 className="font-headline-sm text-headline-sm text-on-surface">
-                    Welcome to {table.label}
-                  </h1>
-                  <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed mt-0.5">
-                    {table.zone} • Scan-to-order dining. Tap any course to
-                    personalize or request your dedicated sommelier.
-                  </p>
+              {coverImage && !coverFailed && (
+                <div className="relative w-full h-36 bg-surface-container overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverImage}
+                    alt={restaurant.name}
+                    onError={() => setCoverFailed(true)}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent" />
+                  <div className="absolute bottom-2.5 left-4 right-4 flex items-end justify-between text-white">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wider text-white/80 font-semibold">
+                        {restaurant.cuisineType}
+                      </p>
+                      <p className="font-headline-sm text-base font-bold leading-tight">
+                        {restaurant.heroTitle || restaurant.name}
+                      </p>
+                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full bg-black/50 backdrop-blur-xs text-[11px] font-semibold">
+                      Table {table.tableNumber}
+                    </span>
+                  </div>
                 </div>
-                <div className="w-10 h-10 rounded-full bg-surface-container border border-outline-variant/40 flex items-center justify-center text-primary shrink-0">
-                  <Trees className="w-5 h-5" />
-                </div>
-              </div>
+              )}
 
-              {/* Quick Table Service Action Pills */}
-              <div className="flex items-center gap-space-xs mt-space-md overflow-x-auto no-scrollbar pt-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleServiceAction(
-                      "waiter",
-                      `${table.label} • ${table.zone} requested Waiter assistance`,
-                      `Attendant requested for ${table.label}`
-                    )
-                  }
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-on-surface transition-all active:scale-95 shrink-0 shadow-xs"
-                >
-                  <BellRing className="w-4 h-4 text-primary" />
-                  <span className="font-label-md text-label-md">Call Waiter</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleServiceAction(
-                      "water",
-                      `${table.label} • Still or Sparkling water requested`,
-                      "Still or Sparkling water requested"
-                    )
-                  }
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-on-surface transition-all active:scale-95 shrink-0 shadow-xs"
-                >
-                  <Droplets className="w-4 h-4 text-tertiary" />
-                  <span className="font-label-md text-label-md">Table Water</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleServiceAction(
-                      "bill",
-                      `${table.label} • ${table.zone} requested printed check & terminal`,
-                      `Bill prepared for ${table.label}`
-                    );
-                    setActiveTab("service");
-                  }}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-on-surface transition-all active:scale-95 shrink-0 shadow-xs"
-                >
-                  <ReceiptText className="w-4 h-4 text-on-surface-variant" />
-                  <span className="font-label-md text-label-md">Request Bill</span>
-                </button>
+              <div className="p-space-md">
+                <div className="flex items-start justify-between relative z-10">
+                  <div className="flex flex-col gap-1 pr-2">
+                    <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary flex items-center gap-1.5 font-bold">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                      {darkMode
+                        ? "Evening Service • Direct Table Ordering"
+                        : `${restaurant.activeServiceSession || "Live Service"} • Table ${table.tableNumber}`}
+                    </span>
+                    <h1 className="font-headline-sm text-headline-sm text-on-surface">
+                      Welcome to {restaurant.name}
+                    </h1>
+                    <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed mt-0.5">
+                      {restaurant.subtitle || `${table.zone} • Tap any item to customize & order directly to your table.`}
+                    </p>
+                    {(restaurant.address || restaurant.phone) && (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-on-surface-variant mt-1">
+                        {restaurant.address && (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="w-3 h-3 text-primary shrink-0" />
+                            <span className="truncate max-w-[230px]">{restaurant.address}</span>
+                          </span>
+                        )}
+                        {restaurant.phone && (
+                          <span className="inline-flex items-center gap-1">
+                            <Phone className="w-3 h-3 text-primary shrink-0" />
+                            <span>{restaurant.phone}</span>
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="w-10 h-10 rounded-full bg-surface-container border border-outline-variant/40 flex items-center justify-center text-primary shrink-0">
+                    <Trees className="w-5 h-5" />
+                  </div>
+                </div>
+
+                {/* Quick Table Service Action Pills */}
+                <div className="flex items-center gap-space-xs mt-space-md overflow-x-auto no-scrollbar pt-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleServiceAction(
+                        "waiter",
+                        `Table ${table.tableNumber} • ${table.zone} requested Waiter assistance`,
+                        `Attendant requested for Table ${table.tableNumber}`
+                      )
+                    }
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-on-surface transition-all active:scale-95 shrink-0 shadow-xs cursor-pointer"
+                  >
+                    <BellRing className="w-4 h-4 text-primary" />
+                    <span className="font-label-md text-label-md">Call Waiter</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleServiceAction(
+                        "water",
+                        `Table ${table.tableNumber} • Water refill requested`,
+                        "Water service requested"
+                      )
+                    }
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-on-surface transition-all active:scale-95 shrink-0 shadow-xs cursor-pointer"
+                  >
+                    <Droplets className="w-4 h-4 text-tertiary" />
+                    <span className="font-label-md text-label-md">Table Water</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleServiceAction(
+                        "bill",
+                        `Table ${table.tableNumber} • ${table.zone} requested check & terminal`,
+                        `Bill prepared for Table ${table.tableNumber}`
+                      );
+                      setActiveTab("service");
+                    }}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-full bg-surface-container hover:bg-surface-container-high border border-outline-variant/40 text-on-surface transition-all active:scale-95 shrink-0 shadow-xs cursor-pointer"
+                  >
+                    <ReceiptText className="w-4 h-4 text-on-surface-variant" />
+                    <span className="font-label-md text-label-md">Request Bill</span>
+                  </button>
+                </div>
               </div>
             </section>
 
@@ -770,12 +1066,23 @@ export function CustomerExperience({
                             !dish.isAvailable ? "opacity-60" : ""
                           }`}
                         >
-                          <div className="w-28 h-28 rounded-lg overflow-hidden shrink-0 bg-surface-container relative">
-                            <img
-                              src={dish.imageUrl}
-                              alt={dish.name}
-                              className="w-full h-full object-cover"
-                            />
+                          <div className="w-28 h-28 rounded-lg overflow-hidden shrink-0 bg-surface-container relative flex items-center justify-center">
+                            {dish.imageUrl && !failedDishImages[dish._id] ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={dish.imageUrl}
+                                alt={dish.name}
+                                onError={() =>
+                                  setFailedDishImages((prev) => ({
+                                    ...prev,
+                                    [dish._id]: true,
+                                  }))
+                                }
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <UtensilsCrossed className="w-7 h-7 text-on-surface-variant/40" />
+                            )}
                             {/* Veg / Non-Veg Indicator */}
                             <span
                               title={dish.isVeg ? "Vegetarian" : "Non-Vegetarian"}
@@ -875,7 +1182,8 @@ export function CustomerExperience({
             )}
 
             {/* Sommelier Wine Note Delight Card */}
-            {settings?.enableSommelierPairings !== false && (
+            {settings?.enableSommelierPairings !== false &&
+              Boolean(restaurant.sommelierQuote?.trim()) && (
               <section
                 className={`w-full bg-surface-container-high border border-outline-variant/40 ${cardRounding} p-space-md shadow-sm relative flex flex-col gap-2`}
               >
@@ -954,6 +1262,19 @@ export function CustomerExperience({
         {/* TAB 2: KITCHEN LIVE (Order Confirmation, Real-Time Prep & Order History) */}
         {activeTab === "kitchen-live" && (
           <section className="flex flex-col gap-space-md">
+            {lastPlacedOrder && (
+              <div className="rounded-2xl border border-tertiary/50 bg-tertiary-container/25 p-4 flex items-center gap-3">
+                <CheckCircle2 className="w-5 h-5 text-tertiary shrink-0" />
+                <div className="text-xs">
+                  <p className="font-bold text-on-surface">
+                    Order Confirmed ({lastPlacedOrder})
+                  </p>
+                  <p className="text-on-surface-variant mt-0.5">
+                    Sent to {restaurant.name}&apos;s kitchen for Table {table.tableNumber}. Status updates automatically below.
+                  </p>
+                </div>
+              </div>
+            )}
             <div className="flex items-baseline justify-between">
               <div>
                 <span className="font-label-sm text-label-sm uppercase tracking-widest text-primary">
@@ -1357,6 +1678,15 @@ export function CustomerExperience({
                         {unpaidTax.toFixed(2)}
                       </span>
                     </div>
+                    {unpaidServiceCharge > 0 && (
+                      <div className="flex justify-between text-on-surface-variant">
+                        <span>Service Charge</span>
+                        <span>
+                          {restaurant.currencySymbol}
+                          {unpaidServiceCharge.toFixed(2)}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex justify-between text-on-surface-variant">
                       <span>Gratuity</span>
                       <span>
@@ -1496,9 +1826,13 @@ export function CustomerExperience({
       {/* Modals / Slide-Up Sheets */}
       <DishDetailSheet
         dish={selectedDish}
+        editingEntry={editingCartEntry}
         currencySymbol={restaurant.currencySymbol}
         settings={settings}
-        onClose={() => setSelectedDish(null)}
+        onClose={() => {
+          setSelectedDish(null);
+          setEditingCartEntry(null);
+        }}
         onAddToCart={handleAddToCart}
       />
 
@@ -1509,9 +1843,15 @@ export function CustomerExperience({
         table={table}
         settings={settings}
         submitting={submittingOrder}
+        orderError={orderError}
         onClose={() => setCartOpen(false)}
         onUpdateQty={handleUpdateCartQty}
         onRemoveItem={handleRemoveCartItem}
+        onEditItem={(entry) => {
+          setCartOpen(false);
+          setEditingCartEntry(entry);
+          setSelectedDish(entry.menuItem);
+        }}
         onSubmitOrder={handleSubmitOrder}
       />
     </div>

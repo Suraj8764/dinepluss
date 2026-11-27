@@ -47,7 +47,7 @@ export default async function CustomerTablePage({
 
   const [settings, categories, items] = await Promise.all([
     db.restaurantSettings.findOne({}),
-    db.menuCategories.find({ isActive: true }, { sort: { sortOrder: 1 } }),
+    db.menuCategories.find({ isActive: true }, { sort: { sortOrder: 1, createdAt: 1 } }),
     db.menuItems.find({}, { sort: { sortOrder: 1, createdAt: 1 } }),
   ]);
 

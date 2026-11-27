@@ -27,18 +27,24 @@ export default async function AdminPage() {
       .lean(),
     Table.find({ restaurantId: session.restaurantId }).lean(),
     ServiceRequest.find({ restaurantId: session.restaurantId, status: "active" }).lean(),
-    Restaurant.findById(session.restaurantId).select("name").lean(),
+    Restaurant.findById(session.restaurantId).select("name currencySymbol").lean(),
   ]);
 
   const plainOrders: DashboardOrder[] = (orders as unknown as Record<string, unknown>[]).map((o) => ({
     _id: String(o._id),
+    orderNumber: (o.orderNumber as string) ?? undefined,
     tableNumber: String(o.tableNumber ?? ""),
     status: (o.status as DashboardOrder["status"]) ?? "pending",
     items: ((o.items as Record<string, unknown>[]) ?? []).map((it) => ({
       name: String(it.name ?? "Item"),
       quantity: Number(it.quantity ?? 1),
       unitPrice: Number(it.unitPrice ?? 0),
-      customizations: (it.selectedCustomizations as { label: string; choice: string }[]) ?? undefined,
+      customizations: Array.isArray(it.selectedCustomizations)
+        ? (it.selectedCustomizations as Record<string, unknown>[]).map((c) => ({
+            label: String(c.groupName ?? c.label ?? "Option"),
+            choice: String(c.optionLabel ?? c.choice ?? ""),
+          }))
+        : undefined,
       specialInstructions: (it.specialInstructions as string) ?? undefined,
     })),
     subtotal: Number(o.subtotal ?? 0),
@@ -69,6 +75,7 @@ export default async function AdminPage() {
       orders={plainOrders}
       tables={plainTables}
       serviceRequests={plainRequests}
+      currencySymbol={(restaurant as { currencySymbol?: string } | null)?.currencySymbol ?? "₹"}
       session={{
         ...session,
         restaurantName: (restaurant as { name?: string } | null)?.name ?? session.restaurantSlug,

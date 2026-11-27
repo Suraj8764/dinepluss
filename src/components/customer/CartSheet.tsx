@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { Minus, Plus, Trash2, X, ArrowRight, CheckCircle2 } from "lucide-react";
+import {
+  Minus,
+  Plus,
+  Trash2,
+  X,
+  ArrowRight,
+  CheckCircle2,
+  Pencil,
+  AlertTriangle,
+  UtensilsCrossed,
+} from "lucide-react";
 import type { CartItemInput } from "./DishDetailSheet";
 import type { RestaurantDTO, RestaurantSettingsDTO, TableDTO } from "@/types/platform";
 
@@ -12,9 +22,11 @@ interface CartSheetProps {
   table: TableDTO;
   settings: RestaurantSettingsDTO | null;
   submitting: boolean;
+  orderError?: string | null;
   onClose: () => void;
   onUpdateQty: (cartKey: string, delta: number) => void;
   onRemoveItem: (cartKey: string) => void;
+  onEditItem?: (item: CartItemInput) => void;
   onSubmitOrder: (tipPercent: number) => Promise<void>;
 }
 
@@ -25,9 +37,11 @@ export function CartSheet({
   table,
   settings,
   submitting,
+  orderError,
   onClose,
   onUpdateQty,
   onRemoveItem,
+  onEditItem,
   onSubmitOrder,
 }: CartSheetProps) {
   const [tipPercent, setTipPercent] = useState<number>(15);
@@ -35,9 +49,10 @@ export function CartSheet({
   if (!open) return null;
 
   const subtotal = items.reduce((sum, i) => sum + i.unitTotal * i.quantity, 0);
-  const tax = subtotal * restaurant.taxRate;
+  const tax = subtotal * (restaurant.taxRate || 0);
+  const serviceCharge = subtotal * (restaurant.serviceChargeRate || 0);
   const tip = settings?.enableGratuity !== false ? subtotal * (tipPercent / 100) : 0;
-  const total = subtotal + tax + tip;
+  const total = subtotal + tax + serviceCharge + tip;
 
   return (
     <div
@@ -52,7 +67,7 @@ export function CartSheet({
         <div className="p-space-md bg-surface-container-low border-b border-outline-variant/40 flex items-center justify-between">
           <div>
             <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary">
-              {table.label} • {table.zone}
+              Table {table.tableNumber} • {table.zone}
             </span>
             <h2 className="font-headline-md text-headline-md text-on-surface">
               Order Review
@@ -62,7 +77,7 @@ export function CartSheet({
             type="button"
             onClick={onClose}
             aria-label="Close order review"
-            className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface"
+            className="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -70,13 +85,27 @@ export function CartSheet({
 
         {/* Cart Items */}
         <div className="flex-1 overflow-y-auto p-space-md flex flex-col gap-3">
+          {orderError && (
+            <div className="p-3 rounded-xl bg-error-container text-on-error-container text-xs font-medium flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{orderError}</span>
+            </div>
+          )}
+
+          {!restaurant.isOpen && (
+            <div className="p-3 rounded-xl bg-error-container/70 text-on-error-container text-xs font-medium flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>Ordering is currently paused by {restaurant.name}.</span>
+            </div>
+          )}
+
           {items.length === 0 ? (
             <div className="py-12 text-center flex flex-col items-center gap-2">
               <p className="font-headline-sm text-headline-sm text-on-surface">
-                Your tasting tray is empty
+                Your order tray is empty
               </p>
               <p className="font-body-sm text-body-sm text-on-surface-variant">
-                Select courses from the menu to send directly to the kitchen.
+                Select dishes from the menu to send directly to the kitchen.
               </p>
             </div>
           ) : (
@@ -85,11 +114,18 @@ export function CartSheet({
                 key={item.cartKey}
                 className="p-3 rounded-xl bg-surface-container-low border border-outline-variant/40 flex gap-3"
               >
-                <img
-                  src={item.menuItem.imageUrl}
-                  alt={item.menuItem.name}
-                  className="w-16 h-16 rounded-lg object-cover shrink-0"
-                />
+                <div className="w-16 h-16 rounded-lg overflow-hidden shrink-0 bg-surface-container flex items-center justify-center">
+                  {item.menuItem.imageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={item.menuItem.imageUrl}
+                      alt={item.menuItem.name}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <UtensilsCrossed className="w-5 h-5 text-on-surface-variant/40" />
+                  )}
+                </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
                     <h4 className="font-headline-sm text-[16px] text-on-surface leading-tight">
@@ -117,12 +153,12 @@ export function CartSheet({
                     </p>
                   )}
 
-                  <div className="flex items-center justify-between mt-2">
+                  <div className="flex items-center justify-between mt-2 gap-2">
                     <div className="flex items-center gap-1.5 bg-surface-container-lowest border border-outline-variant/60 rounded-full px-1.5 py-0.5">
                       <button
                         type="button"
                         onClick={() => onUpdateQty(item.cartKey, -1)}
-                        className="w-6 h-6 rounded-full hover:bg-surface-container flex items-center justify-center"
+                        className="w-6 h-6 rounded-full hover:bg-surface-container flex items-center justify-center cursor-pointer"
                         aria-label="Decrease item"
                       >
                         <Minus className="w-3.5 h-3.5" />
@@ -133,19 +169,30 @@ export function CartSheet({
                       <button
                         type="button"
                         onClick={() => onUpdateQty(item.cartKey, 1)}
-                        className="w-6 h-6 rounded-full hover:bg-surface-container flex items-center justify-center"
+                        className="w-6 h-6 rounded-full hover:bg-surface-container flex items-center justify-center cursor-pointer"
                         aria-label="Increase item"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => onRemoveItem(item.cartKey)}
-                      className="text-xs text-on-surface-variant hover:text-error flex items-center gap-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" /> Remove
-                    </button>
+                    <div className="flex items-center gap-3">
+                      {onEditItem && (
+                        <button
+                          type="button"
+                          onClick={() => onEditItem(item)}
+                          className="text-xs text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" /> Edit
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => onRemoveItem(item.cartKey)}
+                        className="text-xs text-on-surface-variant hover:text-error flex items-center gap-1 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Remove
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -170,7 +217,7 @@ export function CartSheet({
                     key={pct}
                     type="button"
                     onClick={() => setTipPercent(pct)}
-                    className={`py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                    className={`py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       tipPercent === pct
                         ? "bg-primary-container text-on-primary shadow-sm"
                         : "bg-surface-container-lowest text-on-surface-variant border border-outline-variant/40"
@@ -187,19 +234,30 @@ export function CartSheet({
           {items.length > 0 && (
             <div className="p-3.5 rounded-xl bg-surface-container text-sm flex flex-col gap-1.5">
               <div className="flex justify-between text-on-surface-variant">
-                <span>Course Subtotal</span>
+                <span>Subtotal</span>
                 <span>
                   {restaurant.currencySymbol}
                   {subtotal.toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between text-on-surface-variant">
-                <span>Hospitality Tax ({(restaurant.taxRate * 100).toFixed(1)}%)</span>
+                <span>Tax ({(restaurant.taxRate * 100).toFixed(1)}%)</span>
                 <span>
                   {restaurant.currencySymbol}
                   {tax.toFixed(2)}
                 </span>
               </div>
+              {serviceCharge > 0 && (
+                <div className="flex justify-between text-on-surface-variant">
+                  <span>
+                    Service Charge ({(restaurant.serviceChargeRate * 100).toFixed(1)}%)
+                  </span>
+                  <span>
+                    {restaurant.currencySymbol}
+                    {serviceCharge.toFixed(2)}
+                  </span>
+                </div>
+              )}
               {tip > 0 && (
                 <div className="flex justify-between text-on-surface-variant">
                   <span>Gratuity ({tipPercent}%)</span>
@@ -225,9 +283,9 @@ export function CartSheet({
           <div className="p-space-md bg-surface-container-low border-t border-outline-variant/40">
             <button
               type="button"
-              disabled={submitting}
+              disabled={submitting || !restaurant.isOpen}
               onClick={() => onSubmitOrder(tipPercent)}
-              className="w-full h-13 rounded-full bg-primary-container hover:bg-primary disabled:opacity-60 text-on-primary font-label-lg text-label-lg font-semibold px-6 flex items-center justify-between shadow-lg active:scale-[0.99] transition-all"
+              className="w-full h-13 rounded-full bg-primary-container hover:bg-primary disabled:opacity-60 text-on-primary font-label-lg text-label-lg font-semibold px-6 flex items-center justify-between shadow-lg active:scale-[0.99] transition-all cursor-pointer"
             >
               <span className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5" />

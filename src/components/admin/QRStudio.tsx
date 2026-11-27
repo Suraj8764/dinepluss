@@ -31,6 +31,7 @@ interface QRStudioProps {
   restaurantSlug: string;
   restaurantName: string;
   initialIsPublished: boolean;
+  initialSelectedTableId?: string;
   resolvedBaseUrl: string;
   canManageQr: boolean;
   canPublish: boolean;
@@ -66,6 +67,7 @@ export default function QRStudio({
   tables: initialTables,
   restaurantName,
   initialIsPublished,
+  initialSelectedTableId,
   resolvedBaseUrl,
   canManageQr,
   canPublish,
@@ -73,7 +75,10 @@ export default function QRStudio({
   const router = useRouter();
   const [tables, setTables] = useState<TableQr[]>(initialTables);
   const [selectedId, setSelectedId] = useState<string | null>(
-    initialTables[0]?._id ?? null
+    () =>
+      initialTables.find((t) => t._id === initialSelectedTableId)?._id ??
+      initialTables[0]?._id ??
+      null
   );
   const [regenerating, setRegenerating] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -246,9 +251,10 @@ export default function QRStudio({
               disabled={tables.length === 0}
               className="flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-semibold text-white shadow-sm hover:brightness-105 cursor-pointer transition-all disabled:opacity-50"
               style={{ background: "var(--stitch-primary)" }}
+              title="Open print preview to print or Save as PDF"
             >
               <span className="material-symbols-outlined text-[18px]">print</span>
-              Print All Table Stands (A4)
+              Print / Save QR Stands (PDF)
             </button>
           </div>
         </div>

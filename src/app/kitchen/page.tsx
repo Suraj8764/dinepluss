@@ -15,7 +15,7 @@ export default async function KitchenRoutePage() {
   const [orders, restaurant] = await Promise.all([
     Order.find({
       restaurantId: session.restaurantId,
-      status: { $in: ["accepted", "preparing"] },
+      status: { $in: ["pending", "accepted", "preparing"] },
     })
       .sort({ createdAt: 1 })
       .lean(),
@@ -24,14 +24,20 @@ export default async function KitchenRoutePage() {
 
   const plainOrders = (orders as unknown as Record<string, unknown>[]).map((o) => ({
     _id: String(o._id),
+    orderNumber: (o.orderNumber as string) ?? undefined,
     tableNumber: String(o.tableNumber ?? ""),
-    status: String(o.status ?? "accepted"),
+    status: String(o.status ?? "pending"),
     items: ((o.items as Record<string, unknown>[]) ?? []).map((it) => ({
       name: String(it.name ?? "Item"),
       quantity: Number(it.quantity ?? 1),
       prepStatus: String(it.itemStatus ?? "queued"),
       specialInstructions: (it.specialInstructions as string) ?? undefined,
-      customizations: (it.selectedCustomizations as { label: string; choice: string }[]) ?? undefined,
+      customizations: Array.isArray(it.selectedCustomizations)
+        ? (it.selectedCustomizations as Record<string, unknown>[]).map((c) => ({
+            label: String(c.groupName ?? c.label ?? "Option"),
+            choice: String(c.optionLabel ?? c.choice ?? ""),
+          }))
+        : undefined,
     })),
     createdAt: o.createdAt instanceof Date ? o.createdAt.toISOString() : String(o.createdAt),
     guestName: (o.guestLabel as string) ?? (o.guestName as string) ?? undefined,
