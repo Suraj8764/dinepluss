@@ -607,7 +607,7 @@ export function CustomerExperience({
   const unpaidTotal = unpaidSubtotal + unpaidTax + unpaidServiceCharge + unpaidTip;
 
   const themeVars = computeThemeStyleVars(settings, darkMode);
-  const coverImage = restaurant.coverImageUrl || restaurant.heroImageUrl;
+  const coverImage = restaurant.heroImageUrl;
 
   const cardRounding =
     settings?.cardRadius === "sharp"

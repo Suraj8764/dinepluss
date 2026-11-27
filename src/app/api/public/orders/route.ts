@@ -59,8 +59,8 @@ export async function GET(req: NextRequest) {
       ? { tableId: table._id, createdAt: { $gt: lastResetAt } }
       : { tableId: table._id };
     const reqFilter = lastResetAt
-      ? { tableId: table._id, status: { $ne: "resolved" }, createdAt: { $gt: lastResetAt } }
-      : { tableId: table._id, status: { $ne: "resolved" } };
+      ? { tableId: table._id, status: { $ne: "resolved" as const }, createdAt: { $gt: lastResetAt } }
+      : { tableId: table._id, status: { $ne: "resolved" as const } };
 
     const [orders, serviceRequests] = await Promise.all([
       db.orders.find(orderFilter, { sort: { createdAt: -1 }, limit: 30 }),
