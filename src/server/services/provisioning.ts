@@ -1,4 +1,5 @@
 import { getStore } from "@/data";
+import { DuplicateKeyError } from "@/data/errors";
 import { connectDB } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { slugify } from "@/lib/api-utils";
