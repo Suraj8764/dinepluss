@@ -1,5 +1,4 @@
 import { getStore } from "@/data";
-import { DuplicateKeyError } from "@/data/errors";
 import { connectDB } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { slugify } from "@/lib/api-utils";
@@ -10,7 +9,7 @@ import type { ProvisionRestaurantInput, UpdateRestaurantInput } from "@/lib/sche
 import { writeAudit } from "@/server/services/audit";
 import { createInvite, OWNER_INVITE_TTL_HOURS } from "@/server/services/invites";
 import { ensureDefaultPlans, syncRestaurantPlanFields } from "@/server/services/plans";
-import { User } from "@/models";
+import { User, Restaurant } from "@/models";
 
 export const DEFAULT_TRIAL_DAYS = 14;
 const DEFAULT_OPENING_HOURS = Array.from({ length: 7 }, (_, day) => ({ day, open: "10:00", close: "23:00", closed: false }));
@@ -31,11 +30,12 @@ export interface ProvisionResult {
 }
 
 async function uniqueSlug(name: string): Promise<string> {
-  const store = await getStore();
+  await connectDB();
   const base = slugify(name) || "restaurant";
   for (let i = 0; i < 20; i++) {
     const candidate = i === 0 ? base : `${base}-${i + 1}`;
-    if (!(await store.restaurants.exists({ slug: candidate }))) return candidate;
+    const existing = await Restaurant.findOne({ slug: candidate });
+    if (!existing) return candidate;
   }
   return `${base}-${Date.now().toString(36)}`;
 }
@@ -51,18 +51,22 @@ function makeTenantId(name: string): string {
  * one fails (works the same on every provider); unique indexes guard against duplicates.
  */
 export async function provisionRestaurant(actor: Actor, input: ProvisionRestaurantInput, req?: Request): Promise<ProvisionResult> {
-  const store = await getStore();
-  await ensureDefaultPlans();
   await connectDB();
+  await ensureDefaultPlans();
 
-  const plan = await store.plans.findOne({ _id: input.planId, isActive: true });
-  if (!plan) throw new HttpError(400, "Selected plan is not available");
-
+  console.log("[provision] Checking for existing user:", input.ownerEmail.toLowerCase());
   // Check if user already exists using Mongoose directly
   const existingUser = await User.findOne({ email: input.ownerEmail.toLowerCase() });
   if (existingUser) {
-    throw new HttpError(409, "An account with this owner email already exists");
+    console.log("[provision] User already exists:", existingUser.email);
+    throw new HttpError(409, `The email ${input.ownerEmail} is already registered. Please use a different email.`);
   }
+  console.log("[provision] User check passed");
+
+  const store = await getStore();
+  const plan = await store.plans.findOne({ _id: input.planId, isActive: true });
+  if (!plan) throw new HttpError(400, "Selected plan is not available");
+  console.log("[provision] Plan found:", plan.name);
 
   const rollbackSteps: (() => Promise<unknown>)[] = [];
   const rollback = async () => {
@@ -72,12 +76,15 @@ export async function provisionRestaurant(actor: Actor, input: ProvisionRestaura
   };
 
   try {
+    console.log("[provision] Attempting to create restaurant:", input.name);
     let restaurant = null;
     for (let attempt = 0; attempt < 5 && !restaurant; attempt++) {
       try {
+        const slug = await uniqueSlug(input.name);
+        console.log("[provision] Attempt", attempt + 1, "with slug:", slug);
         restaurant = await store.restaurants.create({
           name: input.name,
-          slug: await uniqueSlug(input.name),
+          slug,
           tenantId: makeTenantId(input.name),
           cuisineType: input.category,
           address: input.address,
@@ -99,12 +106,15 @@ export async function provisionRestaurant(actor: Actor, input: ProvisionRestaura
           onboardingStep: 1,
           isPublished: false,
         });
-      } catch (err) {
+        console.log("[provision] Restaurant created successfully:", restaurant._id);
+      } catch (err: any) {
+        console.log("[provision] Create attempt failed:", err.message, err.code);
         if (!(err instanceof DuplicateKeyError) || attempt === 4) {
-          // If it's a duplicate key error, provide more specific message
           if (err instanceof DuplicateKeyError) {
+            console.log("[provision] Duplicate key error");
             throw new HttpError(409, "A restaurant with this name or similar details already exists. Please use a different name.");
           }
+          console.log("[provision] Other error:", err);
           throw err;
         }
       }
@@ -180,7 +190,6 @@ export async function provisionRestaurant(actor: Actor, input: ProvisionRestaura
   } catch (err) {
     await rollback();
     if (err instanceof DuplicateKeyError) {
-      // Provide more specific error message
       throw new HttpError(409, "A restaurant or owner with these details already exists. Please check:\n- Restaurant name may already be in use\n- Owner email may already be registered\n- Try using a different restaurant name or owner email");
     }
     throw err;
