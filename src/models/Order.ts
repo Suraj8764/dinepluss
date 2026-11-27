@@ -116,7 +116,7 @@ const OrderSchema = new Schema<IOrder>(
     tableNumber: { type: String, required: true },
     tableZone: { type: String, required: true },
     orderNumber: { type: String, required: true },
-    guestSessionId: { type: String, required: true, index: true },
+    guestSessionId: { type: String, required: true, index: { sparse: true } },
     guestLabel: { type: String, default: "Verified Seated" },
     items: { type: [OrderItemSchema], required: true },
     subtotal: { type: Number, required: true, min: 0 },
