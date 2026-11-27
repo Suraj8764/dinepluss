@@ -1,36 +1,82 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { connectDB } from "@/lib/db";
+import { getStore } from "@/data";
+import { resolveAppBaseUrl } from "@/lib/app-url";
 import { getStaffSession } from "@/lib/auth";
-import { Table } from "@/models";
-import { generateQrDataUrl } from "@/lib/qr";
+import { hasPermission, normalizeRole } from "@/lib/permissions";
+import { buildTableQrUrl, generateQrDataUrl, generateTableQrToken } from "@/lib/qr";
+import { syncTableQrCodeRecord } from "@/lib/qr-session";
+import { getTenantDb } from "@/lib/tenant-db";
 import QRStudio from "@/components/admin/QRStudio";
 
 export const dynamic = "force-dynamic";
 
 export default async function QRPage() {
   const session = await getStaffSession();
-  if (!session) redirect("/admin/login");
+  if (!session) redirect("/login");
+  if (session.role === "super_admin") redirect("/super-admin");
 
-  await connectDB();
-  const tables = await Table.find({ restaurantId: session.restaurantId }).sort({ tableNumber: 1 }).lean();
+  const role = normalizeRole(session.role);
+  if (!role || !hasPermission(role, "tables:read")) {
+    redirect("/admin");
+  }
+
+  const hdrs = await headers();
+  const baseUrl = resolveAppBaseUrl({ headers: hdrs });
+
+  const [db, store] = await Promise.all([getTenantDb(session), getStore()]);
+  const [restaurant, tables] = await Promise.all([
+    store.restaurants.findById(db.restaurantId, {
+      select: ["name", "slug", "isPublished", "status"],
+    }),
+    db.tables.find({}, { sort: { tableNumber: 1 } }),
+  ]);
+
+  if (!restaurant) redirect("/admin");
 
   const tablesWithQr = await Promise.all(
-    (tables as unknown as Record<string, unknown>[]).map(async (t) => {
+    tables.map(async (t) => {
+      let qrToken = t.qrToken;
+      if (!qrToken) {
+        qrToken = generateTableQrToken(restaurant.slug, t.tableNumber);
+        await db.tables.updateOne({ _id: t._id }, { $set: { qrToken } });
+      }
+      await syncTableQrCodeRecord(db, t._id, qrToken, { active: t.isActive });
+
+      const qrUrl = buildTableQrUrl(
+        restaurant.slug,
+        t.tableNumber,
+        qrToken,
+        baseUrl
+      );
       let qrDataUrl = "";
       try {
-        const url = `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"}/t/${t.qrToken as string}`;
-        qrDataUrl = await generateQrDataUrl(url);
+        qrDataUrl = await generateQrDataUrl(qrUrl);
       } catch {}
+
       return {
-        _id: String(t._id),
-        number: String(t.tableNumber ?? ""),
-        label: (t.label as string) ?? undefined,
-        status: (t.status as string) ?? "available",
-        qrToken: (t.qrToken as string) ?? "",
+        _id: t._id,
+        number: t.tableNumber,
+        label: t.label || undefined,
+        zone: t.zone || undefined,
+        status: t.status,
+        isActive: Boolean(t.isActive),
+        qrToken,
+        qrUrl,
         qrDataUrl,
       };
     })
   );
 
-  return <QRStudio tables={tablesWithQr} restaurantSlug={session.restaurantSlug} />;
+  return (
+    <QRStudio
+      tables={tablesWithQr}
+      restaurantSlug={restaurant.slug}
+      restaurantName={restaurant.name}
+      initialIsPublished={Boolean(restaurant.isPublished)}
+      resolvedBaseUrl={baseUrl}
+      canManageQr={hasPermission(role, "qr:manage")}
+      canPublish={hasPermission(role, "menu:publish")}
+    />
+  );
 }

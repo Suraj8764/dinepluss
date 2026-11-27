@@ -24,7 +24,9 @@ export default async function MenuPage() {
   const [categories, items, restaurant] = await Promise.all([
     db.menuCategories.find({}, { sort: { sortOrder: 1 } }),
     db.menuItems.find({}, { sort: { sortOrder: 1, createdAt: 1 } }),
-    store.restaurants.findById(session.restaurantId, { select: ["currencySymbol"] }),
+    store.restaurants.findById(session.restaurantId, {
+      select: ["currencySymbol", "isPublished"],
+    }),
   ]);
 
   const plainCategories = categories.map((c) => ({
@@ -42,9 +44,15 @@ export default async function MenuPage() {
     categoryId: m.categoryId,
     isAvailable: Boolean(m.isAvailable ?? true),
     isVegetarian: Boolean(m.isVeg ?? false),
-    isVegan: Boolean(Array.isArray(m.dietaryTags) && m.dietaryTags.includes("Vegan")),
+    isVegan: Boolean(
+      Array.isArray(m.dietaryTags) &&
+        m.dietaryTags.some((t) => t.toLowerCase() === "vegan")
+    ),
     imageUrl: m.imageUrl ?? undefined,
     dietaryTags: m.dietaryTags ?? [],
+    prepTimeMins: Number(m.prepTimeMins ?? 15),
+    station: m.station ?? "hot",
+    customizations: m.customizations ?? [],
   }));
 
   return (
@@ -53,6 +61,8 @@ export default async function MenuPage() {
       items={plainItems}
       cloudinaryConfigured={isCloudinaryConfigured()}
       currencySymbol={restaurant?.currencySymbol ?? "₹"}
+      initialIsPublished={Boolean(restaurant?.isPublished)}
+      canPublish={hasPermission(role, "menu:publish")}
     />
   );
 }

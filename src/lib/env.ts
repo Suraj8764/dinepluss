@@ -10,7 +10,12 @@ const secret = z.string().min(32, "must be at least 32 characters");
 const envSchema = z
   .object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
+  APP_URL: optional,
+  NEXT_PUBLIC_APP_URL: z
+    .string()
+    .url()
+    .refine((v) => v.startsWith("http://") || v.startsWith("https://"), "must use http:// or https://")
+    .default("http://localhost:3000"),
   /** Selects the storage backend: "mongo" (MongoDB/Mongoose) or "supabase" (Postgres via Drizzle). */
   DB_PROVIDER: z.enum(["mongo", "supabase"]).default("mongo"),
   MONGODB_URI: optional,

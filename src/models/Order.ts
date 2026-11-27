@@ -42,6 +42,7 @@ export interface IOrder extends Document {
   tableNumber: string;
   tableZone: string;
   orderNumber: string;
+  idempotencyKey?: string;
   guestSessionId: string;
   guestLabel: string;
   items: IOrderItem[];
@@ -116,6 +117,7 @@ const OrderSchema = new Schema<IOrder>(
     tableNumber: { type: String, required: true },
     tableZone: { type: String, required: true },
     orderNumber: { type: String, required: true },
+    idempotencyKey: { type: String },
     guestSessionId: { type: String, required: true, index: { sparse: true } },
     guestLabel: { type: String, default: "Verified Seated" },
     items: { type: [OrderItemSchema], required: true },
@@ -160,6 +162,7 @@ const OrderSchema = new Schema<IOrder>(
 
 OrderSchema.index({ restaurantId: 1, status: 1, createdAt: -1 });
 OrderSchema.index({ restaurantId: 1, tableId: 1, createdAt: -1 });
+OrderSchema.index({ restaurantId: 1, idempotencyKey: 1 }, { unique: true, sparse: true });
 
 export const Order: Model<IOrder> =
   mongoose.models.Order || mongoose.model<IOrder>("Order", OrderSchema);

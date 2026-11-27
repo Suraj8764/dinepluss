@@ -1,41 +1,51 @@
 import { redirect } from "next/navigation";
-import { connectDB } from "@/lib/db";
 import { getStaffSession } from "@/lib/auth";
-import { Table, Order } from "@/models";
+import { hasPermission, normalizeRole } from "@/lib/permissions";
+import { getTenantDb } from "@/lib/tenant-db";
 import TableManager from "@/components/admin/TableManager";
 
 export const dynamic = "force-dynamic";
 
 export default async function TablesPage() {
   const session = await getStaffSession();
-  if (!session) redirect("/admin/login");
+  if (!session) redirect("/login");
+  if (session.role === "super_admin") redirect("/super-admin");
 
-  await connectDB();
+  const role = normalizeRole(session.role);
+  if (!role || !hasPermission(role, "tables:read")) {
+    redirect("/admin");
+  }
+
+  const db = await getTenantDb(session);
 
   const [tables, activeOrders] = await Promise.all([
-    Table.find({ restaurantId: session.restaurantId }).sort({ tableNumber: 1 }).lean(),
-    Order.find({
-      restaurantId: session.restaurantId,
-      status: { $in: ["pending", "accepted", "preparing", "ready"] },
-    })
-      .select("tableNumber status")
-      .lean(),
+    db.tables.find({}, { sort: { tableNumber: 1 } }),
+    db.orders.find(
+      { status: { $in: ["pending", "accepted", "preparing", "ready"] } },
+      { select: ["tableNumber", "status"] }
+    ),
   ]);
 
   const ordersByTable: Record<string, string> = {};
-  for (const o of activeOrders as unknown as { tableNumber: string; status: string }[]) {
+  for (const o of activeOrders) {
     if (!ordersByTable[o.tableNumber]) ordersByTable[o.tableNumber] = o.status;
   }
 
-  const plainTables = (tables as unknown as Record<string, unknown>[]).map((t) => ({
-    _id: String(t._id),
-    tableNumber: String(t.tableNumber ?? ""),
-    label: (t.label as string) ?? undefined,
-    status: (t.status as string) ?? "available",
+  const plainTables = tables.map((t) => ({
+    _id: t._id,
+    tableNumber: t.tableNumber ?? "",
+    label: t.label ?? undefined,
+    status: t.status ?? "available",
     capacity: Number(t.capacity ?? 4),
-    zone: (t.zone as string) ?? undefined,
-    activeOrderStatus: ordersByTable[String(t.tableNumber)] ?? undefined,
+    zone: t.zone ?? undefined,
+    isActive: Boolean(t.isActive ?? true),
+    activeOrderStatus: ordersByTable[t.tableNumber] ?? undefined,
   }));
 
-  return <TableManager tables={plainTables} />;
+  return (
+    <TableManager
+      tables={plainTables}
+      canManageTables={hasPermission(role, "tables:write")}
+    />
+  );
 }

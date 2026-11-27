@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getStore } from "@/data";
+import { getStore, DuplicateKeyError } from "@/data";
 import type { OrderItem, SelectedCustomization } from "@/data/schema";
-import { getTenantDbFromVerifiedSession } from "@/lib/tenant-db";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { handleApiError, roundCurrency } from "@/lib/api-utils";
+import { resolveValidatedTableContext } from "@/lib/qr-session";
 import { emitOrderPlaced, emitTableUpdated } from "@/lib/realtime";
 import { placeOrderSchema } from "@/lib/validation";
-
-const UNAVAILABLE_STATUSES: readonly string[] = ["suspended", "inactive"];
 
 export async function GET(req: NextRequest) {
   try {
@@ -15,6 +13,7 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const restaurantSlug = searchParams.get("restaurantSlug");
+    const tableNumber = searchParams.get("tableNumber");
     const tableToken = searchParams.get("tableToken");
 
     if (!restaurantSlug || !tableToken) {
@@ -24,31 +23,20 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const store = await getStore();
-    const restaurant = await store.restaurants.findOne({
-      slug: restaurantSlug.toLowerCase(),
+    const validated = await resolveValidatedTableContext({
+      restaurantSlug,
+      tableNumber,
+      token: tableToken,
     });
-    if (!restaurant) {
-      return NextResponse.json({ error: "Restaurant not found" }, { status: 404 });
-    }
-    if (UNAVAILABLE_STATUSES.includes(restaurant.status)) {
+
+    if (!validated.ok) {
       return NextResponse.json(
-        { error: "This restaurant is temporarily unavailable" },
-        { status: 503 }
+        { error: validated.message, reason: validated.reason },
+        { status: validated.status }
       );
     }
 
-    const db = await getTenantDbFromVerifiedSession(restaurant._id);
-    const table = await db.tables.findOne({
-      qrToken: tableToken,
-      isActive: true,
-    });
-    if (!table) {
-      return NextResponse.json(
-        { error: "Invalid table token" },
-        { status: 403 }
-      );
-    }
+    const { table, db } = validated;
 
     const [orders, serviceRequests] = await Promise.all([
       db.orders.find(
@@ -78,22 +66,21 @@ export async function POST(req: NextRequest) {
 
     await enforceRateLimit(req, "orderPlace", parsed.tableToken);
 
-    const store = await getStore();
-    const restaurant = await store.restaurants.findOne({
-      slug: parsed.restaurantSlug.toLowerCase(),
+    const validated = await resolveValidatedTableContext({
+      restaurantSlug: parsed.restaurantSlug,
+      tableNumber: parsed.tableNumber,
+      token: parsed.tableToken,
     });
-    if (!restaurant) {
+
+    if (!validated.ok) {
       return NextResponse.json(
-        { error: "Restaurant not found" },
-        { status: 404 }
+        { error: validated.message, reason: validated.reason },
+        { status: validated.status }
       );
     }
-    if (UNAVAILABLE_STATUSES.includes(restaurant.status)) {
-      return NextResponse.json(
-        { error: "This restaurant is temporarily unavailable" },
-        { status: 503 }
-      );
-    }
+
+    const { restaurant, table, db } = validated;
+
     if (!restaurant.isOpen) {
       return NextResponse.json(
         { error: "Restaurant is currently paused for new orders" },
@@ -101,19 +88,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const db = await getTenantDbFromVerifiedSession(restaurant._id);
-    const table = await db.tables.findOne({
-      qrToken: parsed.tableToken,
-      isActive: true,
-    });
-    if (!table) {
-      return NextResponse.json(
-        { error: "Invalid or unauthorized QR table token" },
-        { status: 403 }
-      );
+    // Prevent duplicate submissions using client idempotencyKey
+    if (parsed.idempotencyKey) {
+      const existingOrder = await db.orders.findOne({
+        idempotencyKey: parsed.idempotencyKey,
+      });
+      if (existingOrder) {
+        return NextResponse.json(
+          { order: existingOrder, deduplicated: true },
+          { status: 200 }
+        );
+      }
     }
 
-    const menuItemIds = parsed.items.map((item) => item.menuItemId);
+    const menuItemIds = Array.from(
+      new Set(parsed.items.map((item) => item.menuItemId))
+    );
     const dbMenuItems = await db.menuItems.find({
       _id: { $in: menuItemIds },
     });
@@ -147,6 +137,12 @@ export async function POST(req: NextRequest) {
         if (!group) continue;
         const opt = group.options.find((o) => o.id === sel.optionId);
         if (!opt) continue;
+        if (!group.multiSelect && verifiedCustomizations.some((v) => v.groupId === group.id)) {
+          continue;
+        }
+        if (verifiedCustomizations.some((v) => v.groupId === group.id && v.optionId === opt.id)) {
+          continue;
+        }
         verifiedCustomizations.push({
           groupId: group.id,
           groupName: group.name,
@@ -216,30 +212,48 @@ export async function POST(req: NextRequest) {
       subtotal + taxAmount + serviceCharge + tipAmount
     );
 
-    const existingCount = await db.orders.count();
-    const orderNumber = `#ORD-${2892 + existingCount}`;
+    const store = await getStore();
+    const seq = await store.nextSequence(restaurant._id, "order_number");
+    const orderNumber = `#ORD-${1000 + seq}`;
 
-    const order = await db.orders.create({
-      tableId: table._id,
-      tableNumber: table.tableNumber,
-      tableZone: table.zone,
-      orderNumber,
-      guestSessionId: parsed.guestSessionId,
-      guestLabel: parsed.guestLabel || "Verified Seated",
-      courseBadge:
-        builtItems.some((i) => i.station === "grill")
-          ? "Cellar & Grill Course"
-          : "Chef's Curated Course",
-      items: builtItems,
-      subtotal,
-      taxAmount,
-      serviceCharge,
-      tipAmount,
-      totalAmount,
-      status: "pending",
-      paymentStatus: "unpaid",
-      estimatedPrepMins: maxPrepTime,
-    });
+    let order;
+    try {
+      order = await db.orders.create({
+        tableId: table._id,
+        tableNumber: table.tableNumber,
+        tableZone: table.zone,
+        orderNumber,
+        idempotencyKey: parsed.idempotencyKey,
+        guestSessionId: parsed.guestSessionId,
+        guestLabel: parsed.guestLabel?.trim() || "Verified Seated",
+        courseBadge:
+          builtItems.some((i) => i.station === "grill")
+            ? "Cellar & Grill Course"
+            : "Chef's Curated Course",
+        items: builtItems,
+        subtotal,
+        taxAmount,
+        serviceCharge,
+        tipAmount,
+        totalAmount,
+        status: "pending",
+        paymentStatus: "unpaid",
+        estimatedPrepMins: maxPrepTime,
+      });
+    } catch (err) {
+      if (err instanceof DuplicateKeyError && parsed.idempotencyKey) {
+        const existingOrder = await db.orders.findOne({
+          idempotencyKey: parsed.idempotencyKey,
+        });
+        if (existingOrder) {
+          return NextResponse.json(
+            { order: existingOrder, deduplicated: true },
+            { status: 200 }
+          );
+        }
+      }
+      throw err;
+    }
 
     const updatedTable =
       (await db.tables.updateOne(

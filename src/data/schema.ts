@@ -382,6 +382,7 @@ export const orders = defineEntity({
     tableNumber: f.str(),
     tableZone: f.str(),
     orderNumber: f.str(),
+    idempotencyKey: f.str().opt(),
     guestSessionId: f.str(),
     guestLabel: f.str().def("Guest"),
     items: f.json<OrderItem[]>(),

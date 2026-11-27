@@ -1,12 +1,12 @@
 import { getStore } from "@/data";
 import type { InvitePurpose, InviteToken } from "@/data/schema";
 import { generateToken, hashToken } from "@/lib/tokens";
-import { getEnv } from "@/lib/env";
+import { resolveAppBaseUrl } from "@/lib/app-url";
 
 export const OWNER_INVITE_TTL_HOURS = 48;
 
 export function buildInviteUrl(rawToken: string): string {
-  const base = getEnv().NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+  const base = resolveAppBaseUrl();
   return `${base}/accept-invite/${rawToken}`;
 }
 

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { requireStaffSession } from "@/lib/auth";
 import { handleApiError } from "@/lib/api-utils";
-import { emitSettingsUpdated } from "@/lib/realtime";
+import { ForbiddenError, hasPermission, normalizeRole } from "@/lib/permissions";
+import { emitMenuUpdated, emitSettingsUpdated } from "@/lib/realtime";
 import { settingsUpdateSchema } from "@/lib/validation";
 import { Restaurant, RestaurantSettings } from "@/models";
 
@@ -43,6 +44,13 @@ export async function PATCH(req: NextRequest) {
       restaurantUpdates.phone = parsed.phone;
     if (typeof parsed.isOpen === "boolean")
       restaurantUpdates.isOpen = parsed.isOpen;
+    if (typeof parsed.isPublished === "boolean") {
+      const role = normalizeRole(session.role);
+      if (!role || !hasPermission(role, "menu:publish")) {
+        throw new ForbiddenError("You do not have permission to publish the menu");
+      }
+      restaurantUpdates.isPublished = parsed.isPublished;
+    }
     if (typeof parsed.onboardingCompleted === "boolean")
       restaurantUpdates.onboardingCompleted = parsed.onboardingCompleted;
     if (typeof parsed.onboardingStep === "number")
@@ -63,6 +71,7 @@ export async function PATCH(req: NextRequest) {
     delete settingsUpdates.address;
     delete settingsUpdates.phone;
     delete settingsUpdates.isOpen;
+    delete settingsUpdates.isPublished;
     delete settingsUpdates.onboardingCompleted;
     delete settingsUpdates.onboardingStep;
     delete settingsUpdates.activeServiceSession;
@@ -86,6 +95,9 @@ export async function PATCH(req: NextRequest) {
     ]);
 
     await emitSettingsUpdated(session.restaurantId, { restaurant, settings });
+    if (typeof parsed.isPublished === "boolean") {
+      await emitMenuUpdated(session.restaurantId);
+    }
 
     return NextResponse.json({ restaurant, settings });
   } catch (err) {

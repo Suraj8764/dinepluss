@@ -6,18 +6,22 @@ This document lists the required environment variables for deploying DinePlus to
 
 Add these in your Vercel project settings under **Settings > Environment Variables**:
 
+### Application URL
+- `NEXT_PUBLIC_APP_URL` - Your production URL (e.g., `https://dinepluss.vercel.app` or `https://your-domain.com`)
+
 ### Database
 - `MONGODB_URI` - Your MongoDB connection string (e.g., `mongodb+srv://user:password@cluster.mongodb.net/dineplus?retryWrites=true&w=majority`)
 
 ### Authentication
 - `AUTH_SECRET` - A random secret string for session encryption (generate with: `openssl rand -base64 32`)
+- `TABLE_SESSION_SECRET` - Another random secret for table sessions (generate with: `openssl rand -base64 32`)
+
+### Environment
+- `NODE_ENV` - Set to `production` for production deployments
 
 ### Super Admin (Optional)
 - `SUPER_ADMIN_EMAIL` - Email for the platform super admin account
 - `SUPER_ADMIN_PASSWORD` - Password for the super admin account (must be at least 6 characters)
-
-### Environment
-- `NODE_ENV` - Set to `production` for production deployments
 
 ## MongoDB IP Whitelist
 
@@ -41,11 +45,16 @@ If using MongoDB Atlas, you must whitelist Vercel's IP addresses. Since Vercel u
 
 ## Troubleshooting
 
+### Login fails with "Invalid environment configuration: NEXT_PUBLIC_APP_URL: Invalid URL"
+- Add `NEXT_PUBLIC_APP_URL` to your Vercel environment variables
+- Set it to your production URL: `https://dinepluss.vercel.app` (or your custom domain)
+- Must be a valid URL with protocol (http:// or https://)
+
 ### Login fails with "Something went wrong"
 - Check Vercel function logs for specific errors
 - Verify `MONGODB_URI` is correct and database is accessible
 - Ensure MongoDB IP whitelist includes Vercel's IPs
-- Check that `AUTH_SECRET` is set
+- Check that `AUTH_SECRET` and `TABLE_SESSION_SECRET` are set
 
 ### Database connection timeout
 - Verify MongoDB connection string format

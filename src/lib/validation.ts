@@ -23,7 +23,9 @@ export const selectedCustomizationInputSchema = z.object({
 
 export const placeOrderSchema = z.object({
   restaurantSlug: z.string().min(1),
+  tableNumber: z.string().min(1).optional(),
   tableToken: z.string().min(1),
+  idempotencyKey: z.string().min(8).max(120).optional(),
   guestSessionId: z.string().min(4).max(120),
   guestLabel: z.string().max(60).optional(),
   tipPercent: z.number().min(0).max(50).optional(),
@@ -64,6 +66,7 @@ export const updateOrderSchema = z.object({
 
 export const createServiceRequestSchema = z.object({
   restaurantSlug: z.string().min(1),
+  tableNumber: z.string().min(1).optional(),
   tableToken: z.string().min(1),
   guestSessionId: z.string().max(120).optional(),
   type: z.enum(["waiter", "water", "bill", "sommelier", "turnover_clean"]),
@@ -149,6 +152,7 @@ export const settingsUpdateSchema = z.object({
   subtitle: z.string().min(2).max(120).optional(),
   monogram: z.string().min(1).max(3).optional(),
   isOpen: z.boolean().optional(),
+  isPublished: z.boolean().optional(),
   onboardingCompleted: z.boolean().optional(),
   onboardingStep: z.number().int().min(1).max(5).optional(),
   activeServiceSession: z.string().min(2).max(80).optional(),

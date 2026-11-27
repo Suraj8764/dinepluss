@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getStore } from "@/data";
-import type { Restaurant, Table } from "@/data/schema";
-import { getTenantDbFromVerifiedSession } from "@/lib/tenant-db";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { handleApiError } from "@/lib/api-utils";
+import { resolveValidatedTableContext } from "@/lib/qr-session";
 import { toPublicRestaurant, toPublicSettings, toPublicTable } from "@/lib/public-dto";
-
-const UNAVAILABLE_STATUSES: readonly string[] = ["suspended", "inactive"];
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,59 +10,23 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const restaurantSlug = searchParams.get("restaurantSlug");
+    const tableNumber = searchParams.get("tableNumber");
     const token = searchParams.get("token");
 
-    const store = await getStore();
-    let restaurant: Restaurant | null = null;
-    let table: Table | null = null;
+    const validated = await resolveValidatedTableContext({
+      restaurantSlug,
+      tableNumber,
+      token,
+    });
 
-    if (token && !restaurantSlug) {
-      table = await store.tables.findOne({ qrToken: token, isActive: true });
-      if (!table) {
-        return NextResponse.json(
-          { error: "Invalid or expired QR table token" },
-          { status: 404 }
-        );
-      }
-      restaurant = await store.restaurants.findById(table.restaurantId);
-    } else if (restaurantSlug) {
-      restaurant = await store.restaurants.findOne({
-        slug: restaurantSlug.toLowerCase(),
-      });
-      if (!restaurant) {
-        return NextResponse.json(
-          { error: "Restaurant not found" },
-          { status: 404 }
-        );
-      }
-      const scoped = await getTenantDbFromVerifiedSession(restaurant._id);
-      // The QR token is the only accepted credential; a table number alone never resolves a table.
-      if (token) {
-        table = await scoped.tables.findOne({ qrToken: token, isActive: true });
-        if (!table) {
-          return NextResponse.json(
-            { error: "QR token does not match any active table in this restaurant" },
-            { status: 403 }
-          );
-        }
-      }
-    }
-
-    if (!restaurant || !table) {
+    if (!validated.ok) {
       return NextResponse.json(
-        { error: "Unable to resolve restaurant or table from QR context" },
-        { status: 404 }
+        { error: validated.message, reason: validated.reason },
+        { status: validated.status }
       );
     }
 
-    if (UNAVAILABLE_STATUSES.includes(restaurant.status)) {
-      return NextResponse.json(
-        { error: "This restaurant is temporarily unavailable" },
-        { status: 503 }
-      );
-    }
-
-    const db = await getTenantDbFromVerifiedSession(restaurant._id);
+    const { restaurant, table, db } = validated;
     const [settings, categories, items] = await Promise.all([
       db.restaurantSettings.findOne({}),
       db.menuCategories.find(

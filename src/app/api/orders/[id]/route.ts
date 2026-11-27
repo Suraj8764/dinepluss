@@ -57,10 +57,10 @@ export async function PATCH(
     if (session.role === "kitchen") {
       if (
         parsed.status &&
-        !["preparing", "ready"].includes(parsed.status)
+        !["accepted", "preparing", "ready"].includes(parsed.status)
       ) {
         return NextResponse.json(
-          { error: "Kitchen staff can only update preparation or ready status" },
+          { error: "Kitchen staff can only accept, prepare, or mark orders ready" },
           { status: 403 }
         );
       }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { QrCode } from "lucide-react";
 
 type TableStatus =
   | "available"
@@ -19,11 +21,13 @@ interface TableData {
   status: string;
   capacity: number;
   zone?: string;
+  isActive: boolean;
   activeOrderStatus?: string;
 }
 
 interface TableManagerProps {
   tables: TableData[];
+  canManageTables?: boolean;
 }
 
 const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }> = {
@@ -37,7 +41,10 @@ const STATUS_STYLES: Record<string, { bg: string; color: string; label: string }
   dirty: { bg: "#ffdad6", color: "#ba1a1a", label: "Needs Cleaning" },
 };
 
-export default function TableManager({ tables: initialTables }: TableManagerProps) {
+export default function TableManager({
+  tables: initialTables,
+  canManageTables = true,
+}: TableManagerProps) {
   const [tables, setTables] = useState<TableData[]>(initialTables);
   const [creating, setCreating] = useState(false);
   const [newNumber, setNewNumber] = useState("");
@@ -45,61 +52,146 @@ export default function TableManager({ tables: initialTables }: TableManagerProp
   const [newCapacity, setNewCapacity] = useState("4");
   const [newZone, setNewZone] = useState("Indoor Salon");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
   async function updateStatus(tableId: string, status: TableStatus) {
-    await fetch(`/api/tables/${tableId}`, {
+    const res = await fetch(`/api/tables/${tableId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status }),
     });
-    setTables((prev) =>
-      prev.map((t) => (t._id === tableId ? { ...t, status } : t))
-    );
+    if (res.ok) {
+      setTables((prev) =>
+        prev.map((t) => (t._id === tableId ? { ...t, status } : t))
+      );
+    }
+  }
+
+  async function toggleActive(tableId: string, currentActive: boolean) {
+    const res = await fetch(`/api/tables/${tableId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isActive: !currentActive }),
+    });
+    if (res.ok) {
+      setTables((prev) =>
+        prev.map((t) =>
+          t._id === tableId ? { ...t, isActive: !currentActive } : t
+        )
+      );
+    }
   }
 
   async function createTable() {
     setSaving(true);
-    const num = newNumber.trim() || String(tables.length + 1).padStart(2, "0");
-    const res = await fetch("/api/tables", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tableNumber: num,
-        label: newLabel || `Table ${num}`,
-        capacity: parseInt(newCapacity, 10),
-        zone: newZone,
-      }),
-    });
-    if (res.ok) {
-      window.location.reload();
+    setError("");
+    try {
+      const num = newNumber.trim() || String(tables.length + 1).padStart(2, "0");
+      const res = await fetch("/api/tables", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tableNumber: num,
+          label: newLabel || `Table ${num}`,
+          capacity: parseInt(newCapacity, 10) || 4,
+          zone: newZone || "Indoor Salon",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Failed to create table");
+        return;
+      }
+      const created = data.table;
+      setTables((prev) =>
+        [
+          ...prev,
+          {
+            _id: created._id,
+            tableNumber: created.tableNumber,
+            label: created.label,
+            status: created.status,
+            capacity: created.capacity,
+            zone: created.zone,
+            isActive: Boolean(created.isActive ?? true),
+          },
+        ].sort((a, b) => a.tableNumber.localeCompare(b.tableNumber))
+      );
+      setNewNumber("");
+      setNewLabel("");
+      setCreating(false);
+    } catch {
+      setError("Network error creating table");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
-    setCreating(false);
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6" style={{ background: "var(--stitch-surface)" }}>
+    <div
+      className="p-6 max-w-5xl mx-auto space-y-6"
+      style={{ background: "var(--stitch-surface)" }}
+    >
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1
             className="text-2xl font-bold"
-            style={{ fontFamily: "var(--font-playfair)", color: "var(--stitch-on-surface)" }}
+            style={{
+              fontFamily: "var(--font-playfair)",
+              color: "var(--stitch-on-surface)",
+            }}
           >
             Table Management
           </h1>
-          <p className="text-sm mt-0.5" style={{ color: "var(--stitch-on-surface-variant)" }}>
-            {tables.length} tables · {tables.filter((t) => t.status === "available").length} available
+          <p
+            className="text-sm mt-0.5"
+            style={{ color: "var(--stitch-on-surface-variant)" }}
+          >
+            {tables.length} tables ·{" "}
+            {tables.filter((t) => t.isActive && t.status === "available").length}{" "}
+            available
           </p>
         </div>
-        <button
-          onClick={() => setCreating(true)}
-          className="px-4 py-2 rounded-xl text-sm font-semibold"
-          style={{ background: "var(--stitch-primary)", color: "var(--stitch-on-primary)" }}
-        >
-          + Add Table
-        </button>
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/admin/qr"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold border"
+            style={{
+              background: "var(--stitch-surface-container-low)",
+              borderColor: "var(--stitch-outline-variant)",
+              color: "var(--stitch-on-surface)",
+            }}
+          >
+            <QrCode className="w-4 h-4" /> QR Studio
+          </Link>
+          {canManageTables && (
+            <button
+              type="button"
+              onClick={() => setCreating(true)}
+              className="px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer"
+              style={{
+                background: "var(--stitch-primary)",
+                color: "var(--stitch-on-primary)",
+              }}
+            >
+              + Add Table
+            </button>
+          )}
+        </div>
       </div>
+
+      {error && (
+        <p
+          className="text-xs px-3 py-2 rounded-xl"
+          style={{
+            background: "var(--stitch-error-container)",
+            color: "var(--stitch-error)",
+          }}
+        >
+          {error}
+        </p>
+      )}
 
       {/* Create form */}
       {creating && (
@@ -110,24 +202,37 @@ export default function TableManager({ tables: initialTables }: TableManagerProp
             borderColor: "var(--stitch-outline-variant)",
           }}
         >
-          <h2 className="text-base font-bold" style={{ color: "var(--stitch-on-surface)" }}>
+          <h2
+            className="text-base font-bold"
+            style={{ color: "var(--stitch-on-surface)" }}
+          >
             Add New Table
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style={{ color: "var(--stitch-on-surface-variant)" }}>
+              <label
+                className="block text-xs font-semibold mb-1.5 uppercase tracking-wider"
+                style={{ color: "var(--stitch-on-surface-variant)" }}
+              >
                 Table Number
               </label>
               <input
                 value={newNumber}
                 onChange={(e) => setNewNumber(e.target.value)}
-                placeholder="e.g. 15"
+                placeholder="e.g. 05"
                 className="w-full px-3 py-2 rounded-xl border text-sm"
-                style={{ background: "var(--stitch-surface-container)", borderColor: "var(--stitch-outline-variant)", color: "var(--stitch-on-surface)" }}
+                style={{
+                  background: "var(--stitch-surface-container)",
+                  borderColor: "var(--stitch-outline-variant)",
+                  color: "var(--stitch-on-surface)",
+                }}
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style={{ color: "var(--stitch-on-surface-variant)" }}>
+              <label
+                className="block text-xs font-semibold mb-1.5 uppercase tracking-wider"
+                style={{ color: "var(--stitch-on-surface-variant)" }}
+              >
                 Label
               </label>
               <input
@@ -135,11 +240,18 @@ export default function TableManager({ tables: initialTables }: TableManagerProp
                 onChange={(e) => setNewLabel(e.target.value)}
                 placeholder="e.g. Courtyard Alcove"
                 className="w-full px-3 py-2 rounded-xl border text-sm"
-                style={{ background: "var(--stitch-surface-container)", borderColor: "var(--stitch-outline-variant)", color: "var(--stitch-on-surface)" }}
+                style={{
+                  background: "var(--stitch-surface-container)",
+                  borderColor: "var(--stitch-outline-variant)",
+                  color: "var(--stitch-on-surface)",
+                }}
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style={{ color: "var(--stitch-on-surface-variant)" }}>
+              <label
+                className="block text-xs font-semibold mb-1.5 uppercase tracking-wider"
+                style={{ color: "var(--stitch-on-surface-variant)" }}
+              >
                 Capacity
               </label>
               <input
@@ -149,11 +261,18 @@ export default function TableManager({ tables: initialTables }: TableManagerProp
                 min="1"
                 max="24"
                 className="w-full px-3 py-2 rounded-xl border text-sm"
-                style={{ background: "var(--stitch-surface-container)", borderColor: "var(--stitch-outline-variant)", color: "var(--stitch-on-surface)" }}
+                style={{
+                  background: "var(--stitch-surface-container)",
+                  borderColor: "var(--stitch-outline-variant)",
+                  color: "var(--stitch-on-surface)",
+                }}
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5 uppercase tracking-wider" style={{ color: "var(--stitch-on-surface-variant)" }}>
+              <label
+                className="block text-xs font-semibold mb-1.5 uppercase tracking-wider"
+                style={{ color: "var(--stitch-on-surface-variant)" }}
+              >
                 Zone
               </label>
               <input
@@ -161,23 +280,35 @@ export default function TableManager({ tables: initialTables }: TableManagerProp
                 onChange={(e) => setNewZone(e.target.value)}
                 placeholder="Indoor Salon"
                 className="w-full px-3 py-2 rounded-xl border text-sm"
-                style={{ background: "var(--stitch-surface-container)", borderColor: "var(--stitch-outline-variant)", color: "var(--stitch-on-surface)" }}
+                style={{
+                  background: "var(--stitch-surface-container)",
+                  borderColor: "var(--stitch-outline-variant)",
+                  color: "var(--stitch-on-surface)",
+                }}
               />
             </div>
           </div>
           <div className="flex gap-3">
             <button
+              type="button"
               onClick={createTable}
               disabled={saving}
-              className="px-5 py-2 rounded-xl text-sm font-semibold disabled:opacity-60"
-              style={{ background: "var(--stitch-primary)", color: "var(--stitch-on-primary)" }}
+              className="px-5 py-2 rounded-xl text-sm font-semibold disabled:opacity-60 cursor-pointer"
+              style={{
+                background: "var(--stitch-primary)",
+                color: "var(--stitch-on-primary)",
+              }}
             >
               {saving ? "Creating…" : "Save Table"}
             </button>
             <button
+              type="button"
               onClick={() => setCreating(false)}
-              className="px-5 py-2 rounded-xl text-sm font-semibold"
-              style={{ background: "var(--stitch-surface-container-high)", color: "var(--stitch-on-surface)" }}
+              className="px-5 py-2 rounded-xl text-sm font-semibold cursor-pointer"
+              style={{
+                background: "var(--stitch-surface-container-high)",
+                color: "var(--stitch-on-surface)",
+              }}
             >
               Cancel
             </button>
@@ -186,13 +317,15 @@ export default function TableManager({ tables: initialTables }: TableManagerProp
       )}
 
       {/* Tables grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {tables.map((table) => {
           const style = STATUS_STYLES[table.status] ?? STATUS_STYLES.available;
           return (
             <div
               key={table._id}
-              className="rounded-2xl border p-4 flex flex-col gap-3"
+              className={`rounded-2xl border p-4 flex flex-col gap-3 ${
+                !table.isActive ? "opacity-65" : ""
+              }`}
               style={{
                 background: "var(--stitch-surface-container-low)",
                 borderColor: "var(--stitch-outline-variant)",
@@ -200,11 +333,20 @@ export default function TableManager({ tables: initialTables }: TableManagerProp
             >
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-lg font-bold" style={{ color: "var(--stitch-on-surface)", fontFamily: "var(--font-playfair)" }}>
+                  <p
+                    className="text-lg font-bold"
+                    style={{
+                      color: "var(--stitch-on-surface)",
+                      fontFamily: "var(--font-playfair)",
+                    }}
+                  >
                     Table {table.tableNumber}
                   </p>
                   {table.label && (
-                    <p className="text-xs" style={{ color: "var(--stitch-on-surface-variant)" }}>
+                    <p
+                      className="text-xs"
+                      style={{ color: "var(--stitch-on-surface-variant)" }}
+                    >
                       {table.label}
                     </p>
                   )}
@@ -216,15 +358,26 @@ export default function TableManager({ tables: initialTables }: TableManagerProp
                   {style.label}
                 </span>
               </div>
-              <p className="text-xs" style={{ color: "var(--stitch-on-surface-variant)" }}>
+              <p
+                className="text-xs"
+                style={{ color: "var(--stitch-on-surface-variant)" }}
+              >
                 {table.capacity} seats · {table.zone || "Main Dining"}
                 {table.activeOrderStatus && (
-                  <> · <span style={{ color: "var(--stitch-primary)" }}>Order: {table.activeOrderStatus}</span></>
+                  <>
+                    {" "}
+                    ·{" "}
+                    <span style={{ color: "var(--stitch-primary)" }}>
+                      Order: {table.activeOrderStatus}
+                    </span>
+                  </>
                 )}
               </p>
               <select
                 value={table.status}
-                onChange={(e) => updateStatus(table._id, e.target.value as TableStatus)}
+                onChange={(e) =>
+                  updateStatus(table._id, e.target.value as TableStatus)
+                }
                 className="w-full px-2 py-1.5 rounded-lg border text-xs"
                 style={{
                   background: "var(--stitch-surface-container)",
@@ -233,9 +386,31 @@ export default function TableManager({ tables: initialTables }: TableManagerProp
                 }}
               >
                 {Object.entries(STATUS_STYLES).map(([val, { label }]) => (
-                  <option key={val} value={val}>{label}</option>
+                  <option key={val} value={val}>
+                    {label}
+                  </option>
                 ))}
               </select>
+              {canManageTables && (
+                <button
+                  type="button"
+                  onClick={() => toggleActive(table._id, table.isActive)}
+                  className="w-full py-1.5 rounded-lg border text-xs font-semibold cursor-pointer"
+                  style={{
+                    background: table.isActive
+                      ? "var(--stitch-surface-container-lowest)"
+                      : "var(--stitch-error-container)",
+                    borderColor: "var(--stitch-outline-variant)",
+                    color: table.isActive
+                      ? "var(--stitch-on-surface-variant)"
+                      : "var(--stitch-error)",
+                  }}
+                >
+                  {table.isActive
+                    ? "QR Active (Click to Deactivate)"
+                    : "QR Deactivated (Click to Activate)"}
+                </button>
+              )}
             </div>
           );
         })}

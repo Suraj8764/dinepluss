@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getStore } from "@/data";
 import type { TableStatus } from "@/data/schema";
-import { getTenantDbFromVerifiedSession } from "@/lib/tenant-db";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { handleApiError } from "@/lib/api-utils";
+import { resolveValidatedTableContext } from "@/lib/qr-session";
 import { emitServiceRequest, emitTableUpdated } from "@/lib/realtime";
 import { createServiceRequestSchema } from "@/lib/validation";
-
-const UNAVAILABLE_STATUSES: readonly string[] = ["suspended", "inactive"];
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,28 +13,20 @@ export async function POST(req: NextRequest) {
 
     await enforceRateLimit(req, "orderPlace", parsed.tableToken);
 
-    const store = await getStore();
-    const restaurant = await store.restaurants.findOne({
-      slug: parsed.restaurantSlug.toLowerCase(),
+    const validated = await resolveValidatedTableContext({
+      restaurantSlug: parsed.restaurantSlug,
+      tableNumber: parsed.tableNumber,
+      token: parsed.tableToken,
     });
-    if (!restaurant) {
-      return NextResponse.json({ error: "Restaurant not found" }, { status: 404 });
-    }
-    if (UNAVAILABLE_STATUSES.includes(restaurant.status)) {
+
+    if (!validated.ok) {
       return NextResponse.json(
-        { error: "This restaurant is temporarily unavailable" },
-        { status: 503 }
+        { error: validated.message, reason: validated.reason },
+        { status: validated.status }
       );
     }
 
-    const db = await getTenantDbFromVerifiedSession(restaurant._id);
-    const table = await db.tables.findOne({
-      qrToken: parsed.tableToken,
-      isActive: true,
-    });
-    if (!table) {
-      return NextResponse.json({ error: "Invalid table token" }, { status: 403 });
-    }
+    const { restaurant, table, db } = validated;
 
     const serviceRequest = await db.serviceRequests.create({
       tableId: table._id,
