@@ -1,5 +1,6 @@
 import { getStore } from "@/data";
 import { DuplicateKeyError } from "@/data/errors";
+import { connectDB } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { slugify } from "@/lib/api-utils";
 import { HttpError } from "@/lib/errors";
@@ -9,6 +10,7 @@ import type { ProvisionRestaurantInput, UpdateRestaurantInput } from "@/lib/sche
 import { writeAudit } from "@/server/services/audit";
 import { createInvite, OWNER_INVITE_TTL_HOURS } from "@/server/services/invites";
 import { ensureDefaultPlans, syncRestaurantPlanFields } from "@/server/services/plans";
+import { User } from "@/models";
 
 export const DEFAULT_TRIAL_DAYS = 14;
 const DEFAULT_OPENING_HOURS = Array.from({ length: 7 }, (_, day) => ({ day, open: "10:00", close: "23:00", closed: false }));
@@ -51,10 +53,14 @@ function makeTenantId(name: string): string {
 export async function provisionRestaurant(actor: Actor, input: ProvisionRestaurantInput, req?: Request): Promise<ProvisionResult> {
   const store = await getStore();
   await ensureDefaultPlans();
+  await connectDB();
 
   const plan = await store.plans.findOne({ _id: input.planId, isActive: true });
   if (!plan) throw new HttpError(400, "Selected plan is not available");
-  if (await store.users.exists({ email: input.ownerEmail })) {
+
+  // Check if user already exists using Mongoose directly
+  const existingUser = await User.findOne({ email: input.ownerEmail.toLowerCase() });
+  if (existingUser) {
     throw new HttpError(409, "An account with this owner email already exists");
   }
 
@@ -94,7 +100,13 @@ export async function provisionRestaurant(actor: Actor, input: ProvisionRestaura
           isPublished: false,
         });
       } catch (err) {
-        if (!(err instanceof DuplicateKeyError) || attempt === 4) throw err;
+        if (!(err instanceof DuplicateKeyError) || attempt === 4) {
+          // If it's a duplicate key error, provide more specific message
+          if (err instanceof DuplicateKeyError) {
+            throw new HttpError(409, "A restaurant with this name or similar details already exists. Please use a different name.");
+          }
+          throw err;
+        }
       }
     }
     if (!restaurant) throw new HttpError(500, "Could not allocate a unique restaurant identifier");
@@ -167,7 +179,10 @@ export async function provisionRestaurant(actor: Actor, input: ProvisionRestaura
     };
   } catch (err) {
     await rollback();
-    if (err instanceof DuplicateKeyError) throw new HttpError(409, "A restaurant or owner with these details already exists");
+    if (err instanceof DuplicateKeyError) {
+      // Provide more specific error message
+      throw new HttpError(409, "A restaurant or owner with these details already exists. Please check:\n- Restaurant name may already be in use\n- Owner email may already be registered\n- Try using a different restaurant name or owner email");
+    }
     throw err;
   }
 }

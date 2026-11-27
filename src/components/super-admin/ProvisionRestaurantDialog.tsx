@@ -67,7 +67,16 @@ export default function ProvisionRestaurantDialog({
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.details?.map((d: { path: string; message: string }) => `${d.path}: ${d.message}`).join(" · ") ?? data.error ?? "Could not create the restaurant.");
+        // Better error formatting
+        let errorMessage = data.error ?? "Could not create the restaurant.";
+        if (data.details && Array.isArray(data.details)) {
+          errorMessage = data.details.map((d: { path: string; message: string }) => `${d.path}: ${d.message}`).join(" · ");
+        }
+        // If it's a duplicate error, provide helpful guidance
+        if (res.status === 409) {
+          errorMessage = errorMessage + "\n\nSuggestions:\n- Try a different restaurant name\n- Use a different owner email\n- Check if this email is already registered";
+        }
+        setError(errorMessage);
         return;
       }
       onCreated({
