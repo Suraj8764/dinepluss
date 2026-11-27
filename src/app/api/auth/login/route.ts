@@ -25,7 +25,18 @@ export async function POST(req: NextRequest) {
     await enforceRateLimit(req, "login", email.toLowerCase());
 
     await connectDB();
-    await ensureDatabaseSeeded();
+
+    // Non-blocking database seeding with timeout protection
+    // Don't let seeding block login - if it takes too long, proceed anyway
+    Promise.race([
+      ensureDatabaseSeeded(),
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Database seeding timeout")), 15000)
+      ),
+    ]).catch((err) => {
+      // Log seeding errors but don't block login
+      console.error("[login] Database seeding warning:", err instanceof Error ? err.message : err);
+    });
 
     const user = await User.findOne({ email: email.toLowerCase(), isActive: true });
     const passwordOk = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);

@@ -1,0 +1,58 @@
+# Vercel Environment Variables Setup
+
+This document lists the required environment variables for deploying DinePlus to Vercel.
+
+## Required Environment Variables
+
+Add these in your Vercel project settings under **Settings > Environment Variables**:
+
+### Database
+- `MONGODB_URI` - Your MongoDB connection string (e.g., `mongodb+srv://user:password@cluster.mongodb.net/dineplus?retryWrites=true&w=majority`)
+
+### Authentication
+- `AUTH_SECRET` - A random secret string for session encryption (generate with: `openssl rand -base64 32`)
+
+### Super Admin (Optional)
+- `SUPER_ADMIN_EMAIL` - Email for the platform super admin account
+- `SUPER_ADMIN_PASSWORD` - Password for the super admin account (must be at least 6 characters)
+
+### Environment
+- `NODE_ENV` - Set to `production` for production deployments
+
+## MongoDB IP Whitelist
+
+If using MongoDB Atlas, you must whitelist Vercel's IP addresses. Since Vercel uses dynamic IPs, you have two options:
+
+1. **Allow access from anywhere** (not recommended for production):
+   - In MongoDB Atlas > Network Access > IP Access List
+   - Add IP: `0.0.0.0/0`
+
+2. **Use Vercel's IP ranges** (recommended):
+   - Add Vercel's IP ranges from: https://vercel.com/docs/security/allow-listing
+   - Current ranges may include: `8.8.8.8/8`, `10.0.0.0/8`, etc.
+
+## Deployment Steps
+
+1. Commit and push these changes to your repository
+2. In Vercel dashboard, go to your project settings
+3. Add all required environment variables
+4. Redeploy your application
+5. Test login with your credentials
+
+## Troubleshooting
+
+### Login fails with "Something went wrong"
+- Check Vercel function logs for specific errors
+- Verify `MONGODB_URI` is correct and database is accessible
+- Ensure MongoDB IP whitelist includes Vercel's IPs
+- Check that `AUTH_SECRET` is set
+
+### Database connection timeout
+- Verify MongoDB connection string format
+- Check MongoDB Atlas cluster status
+- Ensure your MongoDB plan allows serverless connections
+
+### Super admin not created
+- Check that `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD` are set
+- Ensure password meets minimum 6 character requirement
+- Check Vercel logs for seeding errors
