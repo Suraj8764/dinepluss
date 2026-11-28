@@ -12,7 +12,7 @@ declare global {
       order_id: string;
       name: string;
       description: string;
-      handler: () => void;
+      handler: (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => void;
       modal: { ondismiss: () => void };
     }) => { open: () => void };
   }
@@ -21,10 +21,10 @@ declare global {
 type BillingData = {
   subscription: null | { _id: string; status: string; daysLeft: number; nextDueDate: string | null; currentPeriodEnd: string; priceAtSignup: number; trialUsed: boolean; trialPass: boolean };
   currentPlan: null | { name: string; pricePaise: number };
-  plans: Array<{ _id: string; key: string; name: string; pricePaise: number; limits: Record<string, number | null> }>;
+  plans: Array<{ _id: string; key: string; name: string; pricePaise: number; isCustomPricing?: boolean; limits: Record<string, number | null> }>;
   payments: Array<{ _id: string; amountPaise: number; status: string; method: string; utr?: string; reference?: string; rejectionReason?: string; createdAt: string }>;
   invoices: Array<{ _id: string; invoiceNumber: string; planName: string; totalPaise: number; status: string; createdAt: string }>;
-  paymentInstructions: { upiId: string; qrUrl: string; gatewayEnabled: boolean };
+  paymentInstructions: { upiId: string; qrUrl: string; gatewayEnabled: boolean; manualUpiEnabled: boolean };
 };
 
 const statusStyles: Record<string, string> = {
@@ -98,7 +98,27 @@ export default function BillingPageClient() {
           order_id: actionData.orderId,
           name: "DinePlus",
           description: "Restaurant subscription",
-          handler: () => setMessage("Payment submitted. Subscription access updates only after the signed server webhook confirms capture."),
+          handler: async (response) => {
+            try {
+              const verification = await fetch("/api/admin/billing", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  action: "verify_razorpay",
+                  paymentId: json.paymentId,
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                }),
+              });
+              const result = await verification.json();
+              if (!verification.ok) throw new Error(result.error ?? "Payment verification failed.");
+              setMessage("Payment verified. Your subscription is active and the invoice is ready.");
+              await load();
+            } catch (error) {
+              setMessage(error instanceof Error ? error.message : "Payment verification failed. Retry from the billing page.");
+            }
+          },
           modal: { ondismiss: () => setMessage("Checkout closed. No payment was confirmed.") },
         });
         checkout.open();
@@ -189,8 +209,9 @@ export default function BillingPageClient() {
           <div className="mt-4 flex flex-wrap gap-6 text-sm"><span>Next due: <strong>{dateLabel(subscription?.currentPeriodEnd)}</strong></span><span>Days remaining: <strong>{status === "SUSPENDED" ? "—" : daysLeft}</strong></span></div>
         </div>
         <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest p-5">
-          <p className="text-sm text-on-surface-variant">Payment provider</p><h3 className="mt-2 font-semibold">Manual UPI</h3><p className="mt-2 text-sm text-on-surface-variant">Every UPI claim is reviewed by DinePlus. It is never automatically marked paid.</p>
+          <p className="text-sm text-on-surface-variant">Payment provider</p><h3 className="mt-2 font-semibold">Razorpay</h3><p className="mt-2 text-sm text-on-surface-variant">Recommended for instant payment confirmation. Supports UPI, cards, and more.</p>
           {data.paymentInstructions.gatewayEnabled && <p className="mt-3 text-xs font-medium text-emerald-700">Razorpay subscription checkout is enabled.</p>}
+          {data.paymentInstructions.manualUpiEnabled && <p className="mt-3 text-xs font-medium text-emerald-700">Manual UPI is enabled as a fallback payment method.</p>}
         </div>
       </section>
 
@@ -198,15 +219,16 @@ export default function BillingPageClient() {
         <div><h2 className="text-xl font-semibold">Choose a plan</h2><p className="mt-1 text-sm text-on-surface-variant">A plan change takes effect after payment is verified. Existing subscriptions retain their locked price until then.</p></div>
         <p className="mt-1 text-xs text-on-surface-variant">Plan prices are before 18% GST; UPI checkout shows the total including GST. The ₹30 trial pass is a GST-inclusive one-time price.</p>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {data.plans.map((plan) => <label key={plan._id} className={`cursor-pointer rounded-xl border p-4 ${selectedPlan === plan._id ? "border-primary bg-primary-container/30" : "border-outline-variant"}`}>
-            <div className="flex items-start gap-3"><input type="radio" name="plan" value={plan._id} checked={selectedPlan === plan._id} onChange={() => setSelectedPlan(plan._id)} className="mt-1 accent-primary" /><span><span className="block font-semibold">{plan.name}</span><span className="mt-1 block text-sm text-on-surface-variant">{formatPaise(plan.pricePaise)} + GST / 30 days</span></span></div>
+          {data.plans.map((plan) => <label key={plan._id} className={`${plan.isCustomPricing ? "cursor-default opacity-75" : "cursor-pointer"} rounded-xl border p-4 ${selectedPlan === plan._id ? "border-primary bg-primary-container/30" : "border-outline-variant"}`}>
+            <div className="flex items-start gap-3"><input type="radio" name="plan" value={plan._id} disabled={plan.isCustomPricing} checked={selectedPlan === plan._id} onChange={() => setSelectedPlan(plan._id)} className="mt-1 accent-primary" /><span><span className="block font-semibold">{plan.name}</span><span className="mt-1 block text-sm text-on-surface-variant">{plan.isCustomPricing ? "Contact sales" : `${formatPaise(plan.pricePaise)} + GST / 30 days`}</span></span></div>
           </label>)}
         </div>
         <div className="mt-5 flex flex-wrap gap-3">
-          <button type="button" disabled={busy || !selectedPlan} onClick={() => void startPayment("start_payment")} className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary disabled:opacity-50">{busy ? "Please wait…" : "Pay with UPI"}</button>
-          {data.paymentInstructions.gatewayEnabled && <button type="button" disabled={busy || !selectedPlan} onClick={() => void startPayment("start_payment", "razorpay")} className="rounded-full border border-outline-variant px-5 py-2.5 text-sm font-bold disabled:opacity-50">Pay online</button>}
-          {!subscription?.trialUsed && !subscription?.trialPass && <button type="button" disabled={busy} onClick={() => void startPayment("trial_pass")} className="rounded-full border border-primary px-5 py-2.5 text-sm font-bold text-primary disabled:opacity-50">Buy 1-Day Trial Pass · ₹30</button>}
+          {data.paymentInstructions.gatewayEnabled && <button type="button" disabled={busy || !selectedPlan} onClick={() => void startPayment("start_payment", "razorpay")} className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary disabled:opacity-50">{busy ? "Please wait…" : "Pay now with Razorpay"}</button>}
+          {data.paymentInstructions.manualUpiEnabled && <button type="button" disabled={busy || !selectedPlan} onClick={() => void startPayment("start_payment", "manual_upi")} className="rounded-full border border-outline-variant px-5 py-2.5 text-sm font-bold disabled:opacity-50">Pay by UPI QR instead</button>}
+          {!data.paymentInstructions.gatewayEnabled && !data.paymentInstructions.manualUpiEnabled && <a href="mailto:support@dineplus.app" className="rounded-full bg-primary px-5 py-2.5 text-sm font-bold text-on-primary">Payment unavailable — Contact Support</a>}
         </div>
+        {!subscription?.trialUsed && !subscription?.trialPass && <button type="button" disabled={busy} onClick={() => void startPayment("trial_pass")} className="mt-3 rounded-full border border-primary px-5 py-2.5 text-sm font-bold text-primary disabled:opacity-50">Buy 1-Day Trial Pass · ₹30</button>}
         {!subscription?.trialUsed && !subscription?.trialPass && <p className="mt-2 text-xs text-on-surface-variant">One-time purchase per restaurant, owner email, and phone. Provides Starter access for 24 hours after manual payment approval. Not free and no auto-charge.</p>}
       </section>
 

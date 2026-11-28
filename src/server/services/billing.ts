@@ -6,8 +6,12 @@ import { applyBps } from "@/lib/money";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 function razorpaySubscriptionsEnabled(): boolean {
-  return process.env.RAZORPAY_SUBSCRIPTIONS_ENABLED === "true" &&
+  return process.env.RAZORPAY_SUBSCRIPTIONS_ENABLED !== "false" &&
     Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.RAZORPAY_WEBHOOK_SECRET);
+}
+
+export function manualUPIConfigured(): boolean {
+  return Boolean(process.env.DINEPLUS_UPI_ID?.trim() || process.env.DINEPLUS_UPI_QR_URL?.trim());
 }
 
 export function deriveSubscriptionStatus(
@@ -81,6 +85,28 @@ class ManualUPIProvider implements PaymentProvider {
 
   async initiatePayment(params: InitiatePaymentParams): Promise<PaymentResult> {
     const store = await getStore();
+    if (!manualUPIConfigured()) {
+      throw new HttpError(503, "DinePlus UPI payment details are not configured. Please contact support.");
+    }
+    const openAttempts = await store.subscriptionPayments.find({
+      restaurantId: params.restaurantId,
+      subscriptionId: params.subscriptionId,
+      method: "manual_upi",
+      status: "pending",
+    }, { sort: { createdAt: -1 } });
+    if (openAttempts.length) {
+      const existing = openAttempts[0];
+      if (openAttempts.length > 1) {
+        await store.subscriptionPayments.deleteMany({
+          _id: { $in: openAttempts.slice(1).map((item) => item._id) },
+        });
+      }
+      return {
+        success: true,
+        paymentId: existing._id,
+        reference: existing.reference || `UPI-${existing._id.toString().slice(-8)}`,
+      };
+    }
     const payment = await store.subscriptionPayments.create({
       restaurantId: params.restaurantId,
       subscriptionId: params.subscriptionId,
@@ -125,6 +151,33 @@ class RazorpayProvider implements PaymentProvider {
       throw new HttpError(503, "Razorpay is not configured");
     }
 
+    const openAttempts = await store.subscriptionPayments.find({
+      restaurantId: params.restaurantId,
+      subscriptionId: params.subscriptionId,
+      method: "razorpay",
+      status: "pending",
+    }, { sort: { createdAt: -1 } });
+    if (openAttempts.length) {
+      const existing = openAttempts[0];
+      if (existing.reference && existing.amountPaise === params.amountPaise) {
+        if (openAttempts.length > 1) {
+          await store.subscriptionPayments.deleteMany({
+            _id: { $in: openAttempts.slice(1).map((item) => item._id) },
+          });
+        }
+        return {
+          success: true,
+          paymentId: existing._id,
+          reference: existing.reference,
+          requiresAction: true,
+          actionData: { keyId: razorpayKeyId, amount: existing.amountPaise, currency: "INR", orderId: existing.reference },
+        };
+      }
+      await store.subscriptionPayments.deleteMany({
+        _id: { $in: openAttempts.map((item) => item._id) },
+      });
+    }
+
     const payment = await store.subscriptionPayments.create({
       restaurantId: params.restaurantId,
       subscriptionId: params.subscriptionId,
@@ -152,12 +205,7 @@ class RazorpayProvider implements PaymentProvider {
       paymentId: payment._id,
       reference: order.id,
       requiresAction: true,
-      actionData: {
-        keyId: razorpayKeyId,
-        amount: params.amountPaise,
-        currency: "INR",
-        orderId: order.id,
-      },
+      actionData: { keyId: razorpayKeyId, amount: params.amountPaise, currency: "INR", orderId: order.id },
     };
   }
 
@@ -170,11 +218,12 @@ class RazorpayProvider implements PaymentProvider {
     const expected = createHmac("sha256", webhookSecret).update(params.rawBody).digest();
     const received = Buffer.from(params.signature, "hex");
     if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
-      throw new HttpError(401, "Invalid Razorpay webhook signature");
+      throw new HttpError(400, "Invalid Razorpay webhook signature");
     }
     if (!params.webhookPayload) throw new HttpError(400, "Webhook payload is invalid");
-    const success = params.webhookPayload.event === "payment.captured";
-    return { success, verifiedAt: new Date(), error: success ? undefined : "Payment not captured" };
+    const event = params.webhookPayload.event;
+    const success = event === "payment.captured" || event === "order.paid";
+    return { success, verifiedAt: new Date(), error: success ? undefined : `Unsupported webhook event: ${String(event)}` };
   }
 }
 
@@ -728,4 +777,77 @@ export async function purchaseTrialPass(params: {
     paymentId: payment._id,
     reference: `TRIAL-${payment._id.toString().slice(-8)}`,
   };
+}
+
+/**
+ * Verify Razorpay checkout on the server
+ */
+export async function verifyRazorpayCheckout(params: {
+  restaurantId: string;
+  paymentId: string;
+  razorpayOrderId: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}): Promise<void> {
+  if (!razorpaySubscriptionsEnabled()) throw new HttpError(503, "Razorpay is not configured");
+  const store = await getStore();
+  const payment = await store.subscriptionPayments.findById(params.paymentId);
+  if (!payment || payment.restaurantId !== params.restaurantId) throw new HttpError(404, "Subscription payment not found");
+  if (payment.method !== "razorpay") throw new HttpError(400, "Payment is not a Razorpay payment");
+  if (payment.reference !== params.razorpayOrderId) throw new HttpError(400, "Razorpay order does not match this payment");
+  const keySecret = process.env.RAZORPAY_KEY_SECRET!;
+  const expected = createHmac("sha256", keySecret)
+    .update(`${params.razorpayOrderId}|${params.razorpayPaymentId}`)
+    .digest("hex");
+  const received = Buffer.from(params.razorpaySignature, "hex");
+  const expectedBuffer = Buffer.from(expected, "hex");
+  if (received.length !== expectedBuffer.length || !timingSafeEqual(received, expectedBuffer)) {
+    throw new HttpError(400, "Payment verification failed");
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const Razorpay = require("razorpay");
+  const gateway = new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: keySecret });
+  const captured = await gateway.payments.fetch(params.razorpayPaymentId);
+  if (captured.status !== "captured" || captured.order_id !== params.razorpayOrderId) {
+    throw new HttpError(409, "Payment is not captured");
+  }
+  if (Number(captured.amount) !== payment.amountPaise || captured.currency !== "INR") {
+    throw new HttpError(400, "Captured amount does not match the subscription payment");
+  }
+
+  if (payment.status === "paid") return;
+  const claimed = await store.subscriptionPayments.updateOne(
+    { _id: payment._id, status: "pending" },
+    { $set: { status: "paid", metadata: { ...payment.metadata, razorpayPaymentId: params.razorpayPaymentId } } }
+  );
+  if (!claimed) {
+    const alreadyPaid = await store.subscriptionPayments.findById(payment._id);
+    if (alreadyPaid?.status !== "paid") throw new HttpError(409, "Payment state changed");
+    return;
+  }
+
+  const period = await extendSubscription({
+    subscriptionId: payment.subscriptionId,
+    method: "razorpay",
+    amountPaise: typeof payment.metadata?.baseAmountPaise === "number" ? payment.metadata.baseAmountPaise : payment.amountPaise,
+    paymentId: payment._id,
+    planId: typeof payment.metadata?.planId === "string" ? payment.metadata.planId : undefined,
+  });
+  await generateInvoice({
+    restaurantId: payment.restaurantId,
+    subscriptionId: payment.subscriptionId,
+    paymentId: payment._id,
+    amountPaise: typeof payment.metadata?.baseAmountPaise === "number" ? payment.metadata.baseAmountPaise : payment.amountPaise,
+    periodStart: period.start,
+    periodEnd: period.end,
+  });
+  await writeAudit({
+    action: "payment.verify",
+    entityType: "subscription_payment",
+    entityId: payment._id,
+    restaurantId: payment.restaurantId,
+    actor: { role: "system" },
+    metadata: { method: "razorpay", razorpayPaymentId: params.razorpayPaymentId, razorpayOrderId: params.razorpayOrderId, amountPaise: payment.amountPaise },
+  });
 }
