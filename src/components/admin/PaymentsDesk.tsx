@@ -111,11 +111,14 @@ export default function PaymentsDesk({
     }
   }, []);
 
-  useEffect(() => {
+  // Re-sync local state when server component delivers fresh initial props
+  const [prevInitialBills, setPrevInitialBills] = useState(initialBills);
+  if (initialBills !== prevInitialBills) {
+    setPrevInitialBills(initialBills);
     setBills(initialBills);
     setOpenOrders(initialNotRequestedOrders);
     setUpiConfigured(initialUpiConfigured);
-  }, [initialBills, initialNotRequestedOrders, initialUpiConfigured]);
+  }
 
   useEffect(() => {
     const id = setInterval(() => {

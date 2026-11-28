@@ -58,126 +58,118 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (
-      bill.customerSessionId &&
-      bill.customerSessionId !== customerSession.sessionId
-    ) {
-      return NextResponse.json(
-        { error: "This bill belongs to another table session" },
-        { status: 403 }
-      );
+    const sessionMatches =
+      !bill.customerSessionId ||
+      bill.customerSessionId === customerSession.sessionId;
+    if (!sessionMatches) {
+      const orderMatch = await db.orders.exists({
+        _id: { $in: bill.orderIds },
+        guestSessionId: customerSession.sessionId,
+      });
+      if (!orderMatch) {
+        return NextResponse.json(
+          { error: "This bill belongs to another table session" },
+          { status: 403 }
+        );
+      }
     }
 
-    const effectiveBillStatus =
+    const effectiveStatus =
       bill.billStatus ??
       (bill.status === "completed" ? "PAID" : "PAYMENT_REQUESTED");
-    if (effectiveBillStatus !== "PAID") {
+
+    if (effectiveStatus !== "PAID" && bill.status !== "completed") {
       return NextResponse.json(
-        { error: "Feedback can only be submitted after the bill is PAID" },
+        { error: "Feedback can only be submitted after the bill is marked PAID" },
         { status: 400 }
       );
     }
 
-    const primaryOrderId = bill.orderIds?.[0];
-    if (!primaryOrderId) {
-      return NextResponse.json(
-        { error: "Bill has no associated order" },
-        { status: 400 }
-      );
-    }
+    const existingFeedback = await db.feedbacks.findOne({
+      restaurantId: db.restaurantId,
+      billId: bill._id,
+    });
 
-    const primaryOrder = await db.orders.findById(primaryOrderId);
-    if (!primaryOrder || primaryOrder.tableId !== table._id) {
-      return NextResponse.json(
-        { error: "Order does not belong to this table" },
-        { status: 403 }
-      );
-    }
-
-    const cleanComment = sanitizeFeedbackComment(parsed.comment || "");
-    const cleanTags = Array.from(new Set(parsed.tags || []));
     const now = new Date();
+    const sanitizedComment = sanitizeFeedbackComment(parsed.comment || "");
 
-    const existing = await db.feedbacks.findOne({ billId: bill._id });
-    if (existing?.submittedAt) {
-      return NextResponse.json(
-        { error: "Feedback has already been submitted for this bill" },
-        { status: 409 }
-      );
-    }
-
-    let feedback;
-    if (existing) {
-      feedback = await db.feedbacks.updateOne(
-        { _id: existing._id, submittedAt: null },
-        {
-          $set: {
-            rating: parsed.rating,
-            comment: cleanComment,
-            tags: cleanTags,
-            submittedAt: now,
-            ...(parsed.googleReviewClicked
-              ? { googleReviewClicked: true, googleReviewClickedAt: now }
-              : {}),
-          },
-        }
-      );
-      if (!feedback) {
+    let savedFeedback;
+    if (existingFeedback) {
+      if (existingFeedback.submittedAt) {
         return NextResponse.json(
-          { error: "Feedback has already been submitted for this bill" },
+          { error: "Feedback has already been submitted for this paid bill" },
           { status: 409 }
         );
       }
-    } else {
-      try {
-        feedback = await db.feedbacks.create({
-          tableId: table._id,
-          tableNumber: table.tableNumber,
-          tableZone: table.zone,
-          orderId: primaryOrder._id,
-          billId: bill._id,
-          billNumber: bill.billNumber || "",
-          customerSessionId: customerSession.sessionId,
-          rating: parsed.rating,
-          comment: cleanComment,
-          tags: cleanTags,
-          googleReviewClicked: Boolean(parsed.googleReviewClicked),
-          ...(parsed.googleReviewClicked ? { googleReviewClickedAt: now } : {}),
-          submittedAt: now,
-          status: "new",
-        });
-      } catch (err) {
-        if (err instanceof DuplicateKeyError) {
-          return NextResponse.json(
-            { error: "Feedback has already been submitted for this bill" },
-            { status: 409 }
-          );
+
+      savedFeedback = await db.feedbacks.updateOne(
+        { _id: existingFeedback._id },
+        {
+          $set: {
+            rating: parsed.rating,
+            comment: sanitizedComment,
+            tags: parsed.tags || [],
+            googleReviewClicked:
+              parsed.googleReviewClicked ?? existingFeedback.googleReviewClicked,
+            submittedAt: now,
+          },
         }
-        throw err;
-      }
+      );
+    } else {
+      savedFeedback = await db.feedbacks.create({
+        restaurantId: db.restaurantId,
+        tableId: table._id,
+        tableNumber: table.tableNumber,
+        tableZone: table.zone,
+        orderId: bill.orderIds[0] || "",
+        billId: bill._id,
+        billNumber: bill.billNumber || "",
+        customerSessionId: customerSession.sessionId,
+        rating: parsed.rating,
+        comment: sanitizedComment,
+        tags: parsed.tags || [],
+        googleReviewClicked: Boolean(parsed.googleReviewClicked),
+        googleReviewClickedAt: parsed.googleReviewClicked ? now : undefined,
+        submittedAt: now,
+        status: "new",
+      });
+    }
+
+    if (!savedFeedback) {
+      return NextResponse.json(
+        { error: "Unable to record feedback" },
+        { status: 500 }
+      );
     }
 
     await Promise.all([
-      emitFeedbackSubmitted(db.restaurantId, feedback),
+      emitFeedbackSubmitted(db.restaurantId, savedFeedback),
       writeAudit({
         action: "feedback.submit",
-        entityType: "feedback",
-        entityId: feedback._id,
+        entityType: "payment",
+        entityId: bill._id,
         restaurantId: db.restaurantId,
+        actor: { userId: customerSession.sessionId, role: "guest" },
         req,
         metadata: {
-          billId: bill._id,
-          tableNumber: table.tableNumber,
+          billNumber: bill.billNumber,
           rating: parsed.rating,
+          tags: parsed.tags,
         },
       }),
     ]);
 
     return NextResponse.json(
-      { feedback: toPublicFeedback(feedback) },
+      { feedback: toPublicFeedback(savedFeedback) },
       { status: 201 }
     );
   } catch (err) {
+    if (err instanceof DuplicateKeyError) {
+      return NextResponse.json(
+        { error: "Feedback has already been submitted for this paid bill" },
+        { status: 409 }
+      );
+    }
     return handleApiError(err);
   }
 }

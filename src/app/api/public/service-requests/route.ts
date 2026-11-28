@@ -40,6 +40,20 @@ export async function POST(req: NextRequest) {
       activeGuestSessionId = customerSession.sessionId;
     }
 
+    // Deduplicate active requests of the same type for this table
+    const existingActive = await db.serviceRequests.findOne({
+      tableId: table._id,
+      type: parsed.type,
+      status: "active",
+    });
+
+    if (existingActive) {
+      return NextResponse.json({
+        serviceRequest: existingActive,
+        alreadyActive: true,
+      });
+    }
+
     const serviceRequest = await db.serviceRequests.create({
       tableId: table._id,
       tableNumber: table.tableNumber,
@@ -53,14 +67,6 @@ export async function POST(req: NextRequest) {
     let nextStatus: TableStatus | undefined;
     if (parsed.type === "bill") {
       nextStatus = "bill_requested";
-      await db.orders.updateMany(
-        {
-          tableId: table._id,
-          paymentStatus: "unpaid",
-          status: { $nin: ["rejected", "cancelled"] },
-        },
-        { $set: { paymentStatus: "bill_requested" } }
-      );
     } else if (parsed.type === "waiter" || parsed.type === "sommelier") {
       nextStatus = "call_waiter";
     }

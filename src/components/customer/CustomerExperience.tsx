@@ -23,12 +23,15 @@ import {
   Sun,
   User,
   UtensilsCrossed,
+  Wallet,
   Wine,
   X,
 } from "lucide-react";
 import { getPusherClient, pusherChannels } from "@/lib/pusher-client";
 import { computeThemeStyleVars } from "@/lib/theme-presets";
 import type {
+  BillDTO,
+  FeedbackDTO,
   MenuCategoryDTO,
   MenuItemDTO,
   OrderDTO,
@@ -42,6 +45,7 @@ import { CellarTab } from "./CellarTab";
 import { DishDetailSheet, type CartItemInput } from "./DishDetailSheet";
 import { formatMoney } from "./format";
 import { KitchenLiveTab } from "./KitchenLiveTab";
+import { ManualPaymentSection } from "./ManualPaymentSection";
 import { ServiceBillTab } from "./ServiceBillTab";
 
 interface CustomerExperienceProps {
@@ -110,6 +114,12 @@ export function CustomerExperience({
   const [billTipPercent, setBillTipPercent] = useState(0);
   const [splitCount, setSplitCount] = useState(1);
 
+  // Authoritative manual UPI bill & feedback state
+  const [bill, setBill] = useState<BillDTO | null>(null);
+  const [feedback, setFeedback] = useState<FeedbackDTO | null>(null);
+  const [serverTimeOffsetMs, setServerTimeOffsetMs] = useState<number>(0);
+  const [showPaymentModal, setShowPaymentModal] = useState<boolean>(false);
+
   const guestStorageKey = `dineplus_guest_${initialRestaurant.slug}_${initialTable.tableNumber}`;
   const cartStorageKey = guestSessionId
     ? `dineplus_cart_${restaurant.slug}_${table.tableNumber}_${guestSessionId}`
@@ -169,6 +179,50 @@ export function CustomerExperience({
     [restaurant.slug, table.tableNumber, table.qrToken, guestSessionId]
   );
 
+  const refreshBill = useCallback(
+    async (overrideSessionId?: string) => {
+      try {
+        const sid = overrideSessionId ?? guestSessionId;
+        const sidQuery = sid
+          ? `&guestSessionId=${encodeURIComponent(sid)}`
+          : "";
+        const res = await fetch(
+          `/api/public/bills?restaurantSlug=${encodeURIComponent(
+            restaurant.slug
+          )}&tableNumber=${encodeURIComponent(
+            table.tableNumber
+          )}&tableToken=${encodeURIComponent(table.qrToken)}${sidQuery}`
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.serverTime) {
+          const serverMs = new Date(data.serverTime).getTime();
+          setServerTimeOffsetMs(serverMs - Date.now());
+        }
+        if (data.bill) {
+          setBill(data.bill);
+          if (
+            [
+              "PAYMENT_REQUESTED",
+              "CUSTOMER_CLAIMED_PAID",
+              "PAYMENT_REJECTED",
+            ].includes(data.bill.billStatus)
+          ) {
+            setShowPaymentModal(true);
+          }
+        } else {
+          setBill(null);
+        }
+        if (data.feedback) {
+          setFeedback(data.feedback);
+        }
+      } catch {
+        // ignore
+      }
+    },
+    [restaurant.slug, table.tableNumber, table.qrToken, guestSessionId]
+  );
+
   // Initialize per-customer table session & restore independent cart from localStorage
   useEffect(() => {
     let cancelled = false;
@@ -210,6 +264,7 @@ export function CustomerExperience({
             setGuestSessionId(fallbackSid);
             setCartHydrated(true);
             void refreshOrders(fallbackSid);
+            void refreshBill(fallbackSid);
           }
           return;
         }
@@ -221,6 +276,7 @@ export function CustomerExperience({
           if (storedSid) setGuestSessionId(storedSid);
           setCartHydrated(true);
           void refreshOrders(storedSid || undefined);
+          void refreshBill(storedSid || undefined);
           return;
         }
 
@@ -244,6 +300,7 @@ export function CustomerExperience({
           setSessionClosed(false);
           setCartHydrated(true);
           void refreshOrders(activeSid);
+          void refreshBill(activeSid);
         }
       } catch {
         const fallbackSid =
@@ -253,6 +310,7 @@ export function CustomerExperience({
           setGuestSessionId(fallbackSid);
           setCartHydrated(true);
           void refreshOrders(fallbackSid);
+          void refreshBill(fallbackSid);
         }
       }
     }
@@ -268,6 +326,24 @@ export function CustomerExperience({
     initialTable.qrToken,
     guestStorageKey,
   ]);
+
+  // Polling fallback every 5 seconds + immediate refetch on tab focus or visibility change
+  useEffect(() => {
+    const handlePoll = () => {
+      void refreshBill();
+      void refreshOrders();
+    };
+
+    window.addEventListener("focus", handlePoll);
+    document.addEventListener("visibilitychange", handlePoll);
+    const interval = setInterval(handlePoll, 5000);
+
+    return () => {
+      window.removeEventListener("focus", handlePoll);
+      document.removeEventListener("visibilitychange", handlePoll);
+      clearInterval(interval);
+    };
+  }, [refreshBill, refreshOrders]);
 
   // Persist this customer's cart independently in localStorage whenever it changes
   useEffect(() => {
@@ -367,6 +443,7 @@ export function CustomerExperience({
         setSettings(payload.settings);
         setDarkMode(Boolean(payload.settings.defaultDarkMode));
       }
+      void refreshBill();
     };
 
     const handleMenuUpdated = () => {
@@ -375,10 +452,35 @@ export function CustomerExperience({
 
     const handleServiceUpdated = () => {
       refreshOrders();
+      void refreshBill();
+    };
+
+    const handleBillUpdated = (payload: {
+      bill?: BillDTO;
+      serverTime?: string;
+    }) => {
+      if (payload.serverTime) {
+        const serverMs = new Date(payload.serverTime).getTime();
+        setServerTimeOffsetMs(serverMs - Date.now());
+      }
+      if (payload.bill) {
+        setBill(payload.bill);
+        if (payload.bill.billStatus === "PAYMENT_REQUESTED") {
+          showToast("Bill requested by restaurant. Tableside payment ready.");
+          setShowPaymentModal(true);
+        } else if (payload.bill.billStatus === "PAID") {
+          showToast("Payment verified by staff. Thank you!");
+        } else if (payload.bill.billStatus === "PAYMENT_REJECTED") {
+          showToast("Payment claim rejected. Please check staff note.");
+          setShowPaymentModal(true);
+        }
+      }
+      void refreshOrders();
     };
 
     tableChannel.bind("order:updated", handleOrderUpdated);
     tableChannel.bind("service:updated", handleServiceUpdated);
+    tableChannel.bind("bill:updated", handleBillUpdated);
     publicChannel.bind("settings:updated", handleSettingsUpdated);
     publicChannel.bind("menu:updated", handleMenuUpdated);
 
@@ -394,6 +496,7 @@ export function CustomerExperience({
     table.tableNumber,
     refreshMenu,
     refreshOrders,
+    refreshBill,
     showToast,
   ]);
 
@@ -1486,6 +1589,12 @@ export function CustomerExperience({
             settings={settings}
             unpaidOrders={unpaidOrders}
             serviceRequests={serviceRequests}
+            bill={bill}
+            guestSessionId={guestSessionId}
+            serverTimeOffsetMs={serverTimeOffsetMs}
+            existingFeedback={feedback}
+            onBillUpdated={(b) => setBill(b)}
+            onFeedbackSubmitted={(fb) => setFeedback(fb)}
             billTipPercent={billTipPercent}
             onChangeTipPercent={setBillTipPercent}
             splitCount={splitCount}
@@ -1496,6 +1605,51 @@ export function CustomerExperience({
           />
         )}
       </main>
+
+      {/* Sticky Floating Bill Ready Banner */}
+      {bill &&
+        ["PAYMENT_REQUESTED", "CUSTOMER_CLAIMED_PAID", "PAYMENT_REJECTED"].includes(
+          bill.billStatus
+        ) && (
+          <aside className="fixed top-20 inset-x-margin z-40 max-w-md mx-auto">
+            <button
+              type="button"
+              onClick={() => setShowPaymentModal(true)}
+              className="w-full p-3 px-4 rounded-2xl bg-primary text-on-primary shadow-lg flex items-center justify-between gap-3 animate-in slide-in-from-top-4 duration-300 cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5 text-left min-w-0">
+                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4 text-white" />
+                </div>
+                <div className="min-w-0 truncate">
+                  <p className="font-bold text-xs uppercase tracking-wider truncate">
+                    {bill.billStatus === "CUSTOMER_CLAIMED_PAID"
+                      ? "Payment Submitted · Awaiting Staff"
+                      : bill.billStatus === "PAYMENT_REJECTED"
+                      ? "Payment Notice · Action Needed"
+                      : "Bill Ready – Pay Now"}
+                  </p>
+                  <p className="text-[11px] opacity-90 truncate">
+                    Table {table.tableNumber} ·{" "}
+                    {formatMoney(
+                      restaurant.currencySymbol,
+                      bill.totalAmount,
+                      restaurant.currency
+                    )}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 font-bold text-xs bg-white text-primary px-3 py-1.5 rounded-full shrink-0 shadow-xs">
+                <span>
+                  {bill.billStatus === "CUSTOMER_CLAIMED_PAID"
+                    ? "View"
+                    : "Pay UPI"}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </div>
+            </button>
+          </aside>
+        )}
 
       {/* Sticky Floating Table Order Pill */}
       {cartCount > 0 && (
@@ -1556,7 +1710,20 @@ export function CustomerExperience({
               badge: activeOrdersCount,
             },
             { id: "cellar" as const, label: "Cellar", icon: Wine },
-            { id: "service" as const, label: "Service", icon: BellRing },
+            {
+              id: "service" as const,
+              label: "Service",
+              icon: BellRing,
+              badge:
+                bill &&
+                [
+                  "PAYMENT_REQUESTED",
+                  "CUSTOMER_CLAIMED_PAID",
+                  "PAYMENT_REJECTED",
+                ].includes(bill.billStatus)
+                  ? 1
+                  : undefined,
+            },
           ].map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -1619,6 +1786,29 @@ export function CustomerExperience({
         }}
         onSubmitOrder={handleSubmitOrder}
       />
+
+      {/* Full-Screen Bill & Manual UPI Payment Modal */}
+      {showPaymentModal && bill && bill.billStatus !== "CANCELLED" && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+          <div className="w-full max-w-lg bg-surface min-h-[85vh] max-h-[92vh] sm:min-h-0 rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 overflow-y-auto shadow-2xl relative">
+            <ManualPaymentSection
+              bill={bill}
+              restaurant={restaurant}
+              table={table}
+              settings={settings}
+              guestSessionId={guestSessionId}
+              serverTimeOffsetMs={serverTimeOffsetMs}
+              existingFeedback={feedback}
+              onBillUpdated={(updated) => setBill(updated)}
+              onFeedbackSubmitted={(fb) => {
+                setFeedback(fb);
+              }}
+              onServiceAction={handleServiceAction}
+              onClose={() => setShowPaymentModal(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

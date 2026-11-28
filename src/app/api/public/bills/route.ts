@@ -68,6 +68,7 @@ export async function GET(req: NextRequest) {
       { sort: { createdAt: -1 }, limit: 10 }
     );
 
+    // Prioritize active or session-matching bill for this table
     const matchingBill =
       bills.find(
         (b) =>
@@ -75,8 +76,13 @@ export async function GET(req: NextRequest) {
           b.customerSessionId &&
           b.customerSessionId === guestSessionId
       ) ??
-      bills.find((b) => !b.customerSessionId) ??
-      (bills[0] && !guestSessionId ? bills[0] : null);
+      bills.find((b) =>
+        ["PAYMENT_REQUESTED", "CUSTOMER_CLAIMED_PAID", "PAYMENT_REJECTED", "PAID"].includes(
+          b.billStatus
+        )
+      ) ??
+      bills[0] ??
+      null;
 
     if (!matchingBill) {
       return NextResponse.json({
@@ -86,16 +92,17 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Ensure settings values for UPI come strictly from this restaurant's own settings if missing on snapshot
+    // Ensure settings values for UPI come strictly from this restaurant's own settings (no stale cache)
     const settings = await db.restaurantSettings.findOne({});
     const hydratedBill = {
       ...matchingBill,
-      upiIdSnapshot: matchingBill.upiIdSnapshot ?? settings?.upiId,
+      upiIdSnapshot: settings?.upiId?.trim() || matchingBill.upiIdSnapshot,
       upiHolderSnapshot:
-        matchingBill.upiHolderSnapshot ?? settings?.upiAccountHolder,
-      upiQrSnapshot: matchingBill.upiQrSnapshot ?? settings?.upiQrImageUrl,
+        settings?.upiAccountHolder?.trim() || matchingBill.upiHolderSnapshot,
+      upiQrSnapshot: settings?.upiQrImageUrl?.trim() || matchingBill.upiQrSnapshot,
       upiInstructionsSnapshot:
-        matchingBill.upiInstructionsSnapshot ?? settings?.upiPaymentInstructions,
+        settings?.upiPaymentInstructions?.trim() ||
+        matchingBill.upiInstructionsSnapshot,
     };
 
     const existingFeedback =

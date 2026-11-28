@@ -49,14 +49,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (
-      bill.customerSessionId &&
-      bill.customerSessionId !== customerSession.sessionId
-    ) {
-      return NextResponse.json(
-        { error: "You do not have permission to access this table's bill" },
-        { status: 403 }
-      );
+    const sessionMatches =
+      !bill.customerSessionId ||
+      bill.customerSessionId === customerSession.sessionId;
+    if (!sessionMatches) {
+      const orderMatch = await db.orders.exists({
+        _id: { $in: bill.orderIds },
+        guestSessionId: customerSession.sessionId,
+      });
+      if (!orderMatch) {
+        return NextResponse.json(
+          { error: "You do not have permission to access this table's bill" },
+          { status: 403 }
+        );
+      }
     }
 
     const status =
@@ -72,55 +78,47 @@ export async function POST(req: NextRequest) {
 
     if (status === "CANCELLED") {
       return NextResponse.json(
-        { error: "This bill request was cancelled" },
+        { error: "This bill request was cancelled by the restaurant" },
         { status: 400 }
       );
     }
 
     const now = new Date();
-    const cleanUtr = parsed.utrNumber.trim();
-    const cleanScreenshot = parsed.screenshotUrl?.trim() || undefined;
-    const prevHistory: BillHistoryEntry[] = Array.isArray(bill.history)
+    const history: BillHistoryEntry[] = Array.isArray(bill.history)
       ? [...bill.history]
       : [];
-    prevHistory.push({
+
+    history.push({
       event: "CUSTOMER_CLAIMED_PAID",
-      actorRole: "customer",
-      actorName: `Table ${table.tableNumber}`,
-      note: `Customer submitted UTR ${cleanUtr}`,
+      actorRole: "guest",
+      actorId: customerSession.sessionId,
+      actorName: `Table ${table.tableNumber} Guest`,
+      note: `Customer claimed paid via UPI. UTR: ${parsed.utrNumber}${
+        parsed.screenshotUrl ? " (Screenshot uploaded)" : ""
+      }`,
       timestamp: now.toISOString(),
     });
 
     const updatedBill = await db.payments.updateOne(
-      { _id: bill._id, billStatus: { $ne: "PAID" } },
+      { _id: bill._id },
       {
         $set: {
           billStatus: "CUSTOMER_CLAIMED_PAID",
           status: "pending",
-          customerUtr: cleanUtr,
-          transactionRef: cleanUtr,
-          ...(cleanScreenshot ? { customerScreenshotUrl: cleanScreenshot } : {}),
           claimedPaidAt: now,
-          rejectionReason: null as unknown as string,
-          history: prevHistory,
+          customerUtr: parsed.utrNumber,
+          customerScreenshotUrl: parsed.screenshotUrl || undefined,
+          history,
         },
       }
     );
 
     if (!updatedBill) {
       return NextResponse.json(
-        { error: "Could not submit payment claim" },
-        { status: 409 }
+        { error: "Failed to update bill payment claim" },
+        { status: 500 }
       );
     }
-
-    await db.notifications.create({
-      targetRoles: ["restaurant_admin", "owner", "manager", "cashier"],
-      type: "payment",
-      title: `UPI Payment Claimed · Table ${table.tableNumber}`,
-      body: `Guest submitted UTR ${cleanUtr} for ${bill.billNumber || "bill"}`,
-      data: { billId: updatedBill._id, tableId: table._id, utr: cleanUtr },
-    });
 
     await emitBillUpdated(db.restaurantId, table._id, updatedBill);
 

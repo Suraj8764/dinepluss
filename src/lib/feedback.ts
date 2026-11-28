@@ -1,9 +1,11 @@
 export const FEEDBACK_TAGS = ["Food", "Service", "Ambience", "Value"] as const;
 export type FeedbackTag = (typeof FEEDBACK_TAGS)[number];
 
-/** Strips HTML tags and control characters from guest feedback notes and caps length at 500 characters. */
+/** Strips HTML/script tags and control characters from guest feedback notes and caps length at 500 characters. */
 export function sanitizeFeedbackComment(raw: string): string {
   return raw
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
+    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
     .replace(/<[^>]*>/g, "")
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
     .trim()
