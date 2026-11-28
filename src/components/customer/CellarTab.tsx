@@ -190,7 +190,7 @@ export function CellarTab({
 
       {/* Beverage & Cellar Item Cards */}
       {visibleItems.length > 0 ? (
-        <div className="flex flex-col gap-space-lg">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-lg">
           {visibleItems.map((item) => {
             const hasPhoto = Boolean(item.imageUrl && !failedImages[item._id]);
             const firstGroup = item.customizations[0];
@@ -255,7 +255,7 @@ export function CellarTab({
                   !item.isAvailable ? "opacity-60" : ""
                 }`}
               >
-                <div className="relative w-full h-52 bg-surface-container overflow-hidden">
+                <div className="relative w-full aspect-[4/3] max-h-[220px] bg-surface-container overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={item.imageUrl}

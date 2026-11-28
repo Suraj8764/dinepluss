@@ -292,7 +292,7 @@ export function ManualPaymentSection({
   const timerStrokeDashoffset = 125.6 * (1 - remainingSeconds / 180);
 
   return (
-    <div className="w-full flex flex-col gap-space-md pb-space-xl">
+    <div className="w-full flex flex-col gap-space-md pb-space-xl lg:grid lg:grid-cols-[1fr_320px] lg:gap-8 lg:items-start">
       {/* Folio Context Header */}
       <div className="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col gap-2">
         <div className="flex items-center justify-between">

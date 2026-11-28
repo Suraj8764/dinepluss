@@ -144,7 +144,7 @@ export function PostPaymentFeedback({
   };
 
   return (
-    <div className="w-full flex flex-col gap-space-lg pb-space-xl">
+    <div className="w-full max-w-[560px] mx-auto flex flex-col gap-space-lg pb-space-xl">
       {/* 1. Payment Success Banner */}
       <section className="bg-surface-container-lowest rounded-2xl p-space-lg shadow-sm flex flex-col items-center text-center relative overflow-hidden">
         <div className="w-16 h-16 rounded-full bg-secondary-container flex items-center justify-center text-secondary mb-3 shadow-inner">

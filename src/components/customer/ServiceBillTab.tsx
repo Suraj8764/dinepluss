@@ -149,7 +149,7 @@ export function ServiceBillTab({
       )}
 
       {/* 2-Column Quick Service Action Cards */}
-      <div className="grid grid-cols-2 gap-space-sm">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-space-sm">
         <button
           type="button"
           onClick={() =>

@@ -164,7 +164,7 @@ export function KitchenLiveTab({
         );
 
         return (
-          <div key={order._id} className="flex flex-col gap-space-md">
+          <div key={order._id} className="flex flex-col gap-space-md lg:grid lg:grid-cols-2 lg:gap-6 lg:items-start">
             {/* Top Live Signal & KPI Pair Card */}
             <div className="bg-surface-container-low rounded-xl p-space-md shadow-sm">
               <div className="flex items-center justify-between gap-2 mb-1.5">

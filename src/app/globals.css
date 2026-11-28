@@ -480,3 +480,8 @@
 .pt-safe {
   padding-top: env(safe-area-inset-top, 0px);
 }
+
+@media (min-width: 1024px) {
+  .pb-safe { padding-bottom: 0; }
+  .pt-safe { padding-top: 0; }
+}

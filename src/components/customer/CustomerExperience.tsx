@@ -874,9 +874,7 @@ export function CustomerExperience({
         }`}
       >
         <div
-          className={`relative w-full ${
-            settings?.photoFormat === "1-1" ? "h-56" : "h-48"
-          } overflow-hidden bg-surface-container`}
+          className={`relative w-full aspect-[4/3] max-h-[200px] overflow-hidden bg-surface-container`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -989,7 +987,7 @@ export function CustomerExperience({
     >
       {/* Fixed Editorial Top Header */}
       <header className="fixed top-0 inset-x-0 z-40 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(28,28,25,0.04)] pt-safe">
-        <div className="max-w-lg mx-auto h-16 px-margin flex items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto h-16 px-4 lg:px-8 flex items-center justify-between gap-2">
           <div className="flex items-center gap-space-sm min-w-0">
             {settings?.headerMode !== "wordmark" &&
               (restaurant.logoUrl && !logoFailed ? (
@@ -1037,6 +1035,59 @@ export function CustomerExperience({
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
+            {/* Desktop Tab Navigation — hidden on mobile */}
+            <nav className="hidden lg:flex items-center gap-1 mr-3" aria-label="Main navigation">
+              {[
+                { id: "menu" as const, label: "Menu", icon: UtensilsCrossed },
+                {
+                  id: "kitchen-live" as const,
+                  label: "Kitchen Live",
+                  icon: Flame,
+                  badge: activeOrdersCount,
+                },
+                { id: "cellar" as const, label: "Cellar", icon: Wine },
+                {
+                  id: "service" as const,
+                  label: "Service",
+                  icon: BellRing,
+                  badge:
+                    bill &&
+                    [
+                      "PAYMENT_REQUESTED",
+                      "CUSTOMER_CLAIMED_PAID",
+                      "PAYMENT_REJECTED",
+                    ].includes(bill.billStatus)
+                      ? 1
+                      : undefined,
+                },
+              ].map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => setActiveTab(tab.id)}
+                    className={`relative flex items-center gap-2 px-4 py-2 rounded-full font-label-md transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-primary-container text-on-primary-container font-semibold"
+                        : "text-on-surface-variant hover:text-on-surface hover:bg-surface-container"
+                    }`}
+                  >
+                    <span className="relative flex items-center justify-center">
+                      <Icon className="w-4 h-4" />
+                      {tab.badge && tab.badge > 0 ? (
+                        <span className="absolute -top-1.5 -right-2.5 w-4 h-4 rounded-full bg-primary text-on-primary font-label-sm flex items-center justify-center animate-pulse">
+                          {tab.badge}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
             <button
               type="button"
               aria-label="Toggle Ambience Mode"
@@ -1089,8 +1140,9 @@ export function CustomerExperience({
         </div>
       )}
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col w-full max-w-lg mx-auto pt-20 pb-36 px-margin gap-space-lg">
+      {/* Main Content — responsive shell */}
+      <div className="flex-1 w-full max-w-7xl mx-auto pt-20 pb-24 lg:pb-8 px-4 lg:px-8 flex flex-col lg:flex-row lg:gap-8 lg:items-start">
+        <main className="flex-1 min-w-0 flex flex-col gap-space-lg pb-4">
         {sessionClosed && (
           <section className="w-full rounded-xl bg-error-container text-on-error-container p-space-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
             <div className="flex items-start gap-2.5 text-xs">
@@ -1429,7 +1481,7 @@ export function CustomerExperience({
                         </span>
                       </div>
 
-                      <div className="flex flex-col gap-space-md">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-space-md">
                         {catItems.map((dish) => renderMenuDishCard(dish))}
                       </div>
                     </div>
@@ -1606,12 +1658,96 @@ export function CustomerExperience({
         )}
       </main>
 
+        {/* Desktop Sticky Right Cart/Bill Panel */}
+        <aside className="hidden lg:flex flex-col w-[360px] shrink-0 sticky top-20 self-start max-h-[calc(100vh-5.5rem)] overflow-y-auto gap-space-md">
+          {/* Cart summary on desktop */}
+          {cart.length > 0 && (
+            <div className="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                  Your Order
+                </h3>
+                <span className="font-label-sm text-secondary uppercase tracking-wider font-bold">
+                  Table {table.tableNumber}
+                </span>
+              </div>
+              <div className="flex flex-col gap-2 mb-3">
+                {cart.slice(0, 5).map((item, idx) => (
+                  <div key={idx} className="flex items-center justify-between gap-2">
+                    <span className="font-body-sm text-on-surface truncate">
+                      {item.quantity}× {item.menuItem.name}
+                    </span>
+                    <span className="font-label-sm text-on-surface-variant shrink-0">
+                      {formatMoney(restaurant.currencySymbol, item.menuItem.price * item.quantity, restaurant.currency)}
+                    </span>
+                  </div>
+                ))}
+                {cart.length > 5 && (
+                  <p className="font-body-sm text-on-surface-variant">
+                    +{cart.length - 5} more items
+                  </p>
+                )}
+              </div>
+              <div className="border-t border-outline-variant pt-3 flex items-center justify-between mb-3">
+                <span className="font-label-md text-on-surface font-semibold">Total</span>
+                <span className="font-price-headline text-price-headline text-primary font-bold">
+                  {formatMoney(restaurant.currencySymbol, cartTotal, restaurant.currency)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setCartOpen(true)}
+                className="w-full py-3 rounded-full bg-primary text-on-primary font-label-md font-semibold flex items-center justify-center gap-2 cursor-pointer hover:opacity-90 transition-opacity"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                Review & Place Order
+              </button>
+            </div>
+          )}
+
+          {/* Bill panel on desktop */}
+          {bill && bill.billStatus !== "CANCELLED" && bill.billStatus !== "PAID" && (
+            <div className="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-headline-sm text-headline-sm text-on-surface font-semibold">
+                  Bill Ready
+                </h3>
+                <span className="font-label-sm text-primary uppercase tracking-wider font-bold">
+                  {formatMoney(restaurant.currencySymbol, bill.totalAmount, restaurant.currency)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPaymentModal(true)}
+                className="w-full py-3 rounded-full bg-primary text-on-primary font-label-md font-semibold flex items-center justify-center gap-2 cursor-pointer hover:opacity-90 transition-opacity"
+              >
+                <Wallet className="w-4 h-4" />
+                {bill.billStatus === "CUSTOMER_CLAIMED_PAID" ? "View Payment" : "Pay Now via UPI"}
+              </button>
+            </div>
+          )}
+
+          {/* Empty state when no cart and no bill */}
+          {cart.length === 0 && (!bill || bill.billStatus === "CANCELLED" || bill.billStatus === "PAID") && (
+            <div className="bg-surface-container-lowest rounded-2xl p-space-md shadow-sm flex flex-col items-center text-center gap-2">
+              <div className="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-tertiary">
+                <ShoppingBag className="w-6 h-6" />
+              </div>
+              <p className="font-label-md text-on-surface font-semibold">Your cart is empty</p>
+              <p className="font-body-sm text-on-surface-variant">
+                Browse the menu and add dishes to get started.
+              </p>
+            </div>
+          )}
+        </aside>
+      </div>
+
       {/* Sticky Floating Bill Ready Banner */}
       {bill &&
         ["PAYMENT_REQUESTED", "CUSTOMER_CLAIMED_PAID", "PAYMENT_REJECTED"].includes(
           bill.billStatus
         ) && (
-          <aside className="fixed top-20 inset-x-margin z-40 max-w-md mx-auto">
+          <aside className="fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[min(400px,90vw)]">
             <button
               type="button"
               onClick={() => setShowPaymentModal(true)}
@@ -1653,7 +1789,7 @@ export function CustomerExperience({
 
       {/* Sticky Floating Table Order Pill */}
       {cartCount > 0 && (
-        <aside className="fixed bottom-24 inset-x-margin z-40">
+        <aside className="fixed bottom-24 inset-x-4 lg:hidden z-40">
           <div className="w-full max-w-md mx-auto p-1.5 pl-3.5 bg-surface-container-lowest/95 backdrop-blur-xl rounded-full shadow-[0_8px_32px_-4px_rgba(26,23,21,0.12),0_2px_8px_-1px_rgba(26,23,21,0.06)] flex items-center justify-between gap-2">
             <button
               type="button"
@@ -1699,7 +1835,7 @@ export function CustomerExperience({
       )}
 
       {/* Fixed Bottom Navigation */}
-      <nav className="fixed bottom-0 inset-x-0 z-40 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-4px_20px_rgba(28,28,25,0.05)]">
+      <nav className="fixed bottom-0 inset-x-0 z-40 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_-4px_20px_rgba(28,28,25,0.05)] lg:hidden">
         <div className="max-w-lg mx-auto flex justify-around items-center h-20 px-space-xs">
           {[
             { id: "menu" as const, label: "Menu", icon: UtensilsCrossed },
@@ -1790,7 +1926,7 @@ export function CustomerExperience({
       {/* Full-Screen Bill & Manual UPI Payment Modal */}
       {showPaymentModal && bill && bill.billStatus !== "CANCELLED" && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="w-full max-w-lg bg-surface min-h-[85vh] max-h-[92vh] sm:min-h-0 rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 overflow-y-auto shadow-2xl relative">
+          <div className="w-full max-w-[960px] bg-surface min-h-[85vh] max-h-[92vh] sm:min-h-0 rounded-t-3xl sm:rounded-3xl p-4 sm:p-6 lg:p-8 overflow-y-auto shadow-2xl relative">
             <ManualPaymentSection
               bill={bill}
               restaurant={restaurant}
