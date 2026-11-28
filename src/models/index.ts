@@ -16,6 +16,7 @@ export { CustomizationGroup } from "./CustomizationGroup";
 export { StaffAssignment } from "./StaffAssignment";
 export { CustomerSession } from "./CustomerSession";
 export { Review } from "./Review";
+export { Feedback } from "./Feedback";
 export { Notification } from "./Notification";
 export { AuditLog } from "./AuditLog";
 export { InviteToken } from "./InviteToken";

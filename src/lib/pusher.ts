@@ -10,7 +10,7 @@
  */
 import Pusher from "pusher";
 import { getEnv } from "./env";
-import { toPublicRestaurant, toPublicSettings } from "./public-dto";
+import { toPublicBill, toPublicRestaurant, toPublicSettings } from "./public-dto";
 
 declare global {
   var __dineplusPusher: Pusher | undefined;
@@ -149,6 +149,28 @@ export async function emitMenuUpdated(restaurantId: string): Promise<void> {
   await trigger([ch.public(restaurantId), ch.restaurant(restaurantId)], "menu:updated", {
     restaurantId,
   });
+}
+
+export async function emitBillUpdated(
+  restaurantId: string,
+  tableId: string,
+  bill: unknown
+): Promise<void> {
+  const publicBill = toPublicBill(bill);
+  await Promise.all([
+    trigger([ch.restaurant(restaurantId), ch.waiter(restaurantId)], "bill:updated", bill),
+    trigger(ch.table(restaurantId, tableId), "bill:updated", {
+      bill: publicBill,
+      serverTime: new Date().toISOString(),
+    }),
+  ]);
+}
+
+export async function emitFeedbackSubmitted(
+  restaurantId: string,
+  feedback: unknown
+): Promise<void> {
+  await trigger(ch.restaurant(restaurantId), "feedback:new", feedback);
 }
 
 export async function emitSupportMessage(restaurantId: string, message: unknown): Promise<void> {

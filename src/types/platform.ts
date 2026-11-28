@@ -62,6 +62,12 @@ export interface RestaurantSettingsDTO {
   enableGratuity: boolean;
   audioChimeEnabled: boolean;
   defaultDarkMode: boolean;
+  upiId?: string;
+  upiAccountHolder?: string;
+  upiQrImageUrl?: string;
+  upiPaymentInstructions?: string;
+  googlePlaceId?: string;
+  enableFeedbackFlow?: boolean;
   paymentMethods?: ("cash" | "upi" | "card" | "online")[];
 }
 
@@ -207,4 +213,92 @@ export interface StaffUserDTO {
   station?: string;
   avatarUrl?: string;
   isActive: boolean;
+}
+
+export type BillStatus =
+  | "NOT_REQUESTED"
+  | "PAYMENT_REQUESTED"
+  | "CUSTOMER_CLAIMED_PAID"
+  | "PAYMENT_REJECTED"
+  | "PAID"
+  | "CANCELLED";
+
+export interface BillLineItemDTO {
+  menuItemId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  customizations?: string;
+}
+
+export interface BillHistoryEntryDTO {
+  event: string;
+  actorRole: string;
+  actorId?: string;
+  actorName?: string;
+  note?: string;
+  timestamp: string;
+}
+
+export interface BillDTO {
+  _id: string;
+  restaurantId: string;
+  tableId: string;
+  tableNumber: string;
+  orderIds: string[];
+  billNumber?: string;
+  billStatus: BillStatus;
+  customerSessionId?: string;
+  items: BillLineItemDTO[];
+  subtotal: number;
+  taxAmount: number;
+  serviceCharge: number;
+  discountAmount: number;
+  tipAmount: number;
+  totalAmount: number;
+  method: string;
+  status: "pending" | "completed" | "refunded";
+  transactionRef?: string;
+  requestedAt?: string;
+  expiresAt?: string;
+  reminderSentAt?: string;
+  claimedPaidAt?: string;
+  customerUtr?: string;
+  customerScreenshotUrl?: string;
+  verifiedByUserId?: string;
+  verifiedByName?: string;
+  verifiedAt?: string;
+  rejectedAt?: string;
+  rejectionReason?: string;
+  upiIdSnapshot?: string;
+  upiHolderSnapshot?: string;
+  upiQrSnapshot?: string;
+  upiInstructionsSnapshot?: string;
+  history: BillHistoryEntryDTO[];
+  paidAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface FeedbackDTO {
+  _id: string;
+  restaurantId: string;
+  tableId: string;
+  tableNumber: string;
+  tableZone: string;
+  orderId: string;
+  billId: string;
+  billNumber: string;
+  customerSessionId: string;
+  rating: number;
+  comment: string;
+  tags: string[];
+  googleReviewClicked: boolean;
+  googleReviewClickedAt?: string;
+  submittedAt?: string;
+  status: "new" | "resolved";
+  resolvedByName?: string;
+  resolvedAt?: string;
+  createdAt: string;
 }

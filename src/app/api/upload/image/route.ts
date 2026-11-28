@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
-import { requirePermission } from "@/lib/auth";
+import { requireStaffSession } from "@/lib/auth";
 import { handleApiError } from "@/lib/api-utils";
 import { getEnv, integrations } from "@/lib/env";
+import { ForbiddenError, hasPermission, normalizeRole } from "@/lib/permissions";
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -16,25 +17,17 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   try {
-    await requirePermission("menu:write");
-
-    const env = getEnv();
-    if (!integrations(env).storage) {
-      return NextResponse.json(
-        { error: "Cloudinary is not configured" },
-        { status: 503 }
-      );
+    const session = await requireStaffSession(["owner", "manager"]);
+    const role = normalizeRole(session.role);
+    if (!role || (!hasPermission(role, "menu:write") && !hasPermission(role, "settings:write"))) {
+      throw new ForbiddenError("You do not have permission to upload images");
     }
-
-    cloudinary.config({
-      cloud_name: env.CLOUDINARY_CLOUD_NAME,
-      api_key: env.CLOUDINARY_API_KEY,
-      api_secret: env.CLOUDINARY_API_SECRET,
-      secure: true,
-    });
 
     const formData = await req.formData();
     const file = formData.get("file");
+    const folderRaw = formData.get("folder");
+    const folder =
+      folderRaw === "upi-qr" ? "dineplus/upi-qr" : "dineplus/menu-items";
 
     if (!(file instanceof File)) {
       return NextResponse.json(
@@ -60,15 +53,38 @@ export async function POST(req: NextRequest) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
+    const env = getEnv();
+    if (!integrations(env).storage) {
+      // Allow QR/small asset data-URI fallback when Cloudinary is unavailable
+      if (folder === "dineplus/upi-qr" && file.size <= 1_000_000) {
+        const b64 = buffer.toString("base64");
+        return NextResponse.json({
+          url: `data:${file.type};base64,${b64}`,
+          publicId: `local-${Date.now()}`,
+        });
+      }
+      return NextResponse.json(
+        { error: "Cloudinary is not configured" },
+        { status: 503 }
+      );
+    }
+
+    cloudinary.config({
+      cloud_name: env.CLOUDINARY_CLOUD_NAME,
+      api_key: env.CLOUDINARY_API_KEY,
+      api_secret: env.CLOUDINARY_API_SECRET,
+      secure: true,
+    });
+
     const result = await new Promise<UploadApiResponse>((resolve, reject) => {
       cloudinary.uploader
         .upload_stream(
           {
             resource_type: "image",
-            folder: "dineplus/menu-items",
+            folder,
             transformation: [
               { quality: "auto", fetch_format: "auto" },
-              { width: 800, height: 600, crop: "limit" },
+              { width: 800, height: 800, crop: "limit" },
             ],
           },
           (error, uploadResult) => {

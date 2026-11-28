@@ -14,6 +14,8 @@ import {
   Settings,
   LogOut,
   Menu,
+  Wallet,
+  MessageSquareHeart,
 } from "lucide-react";
 import type { UserRole } from "@/data/schema";
 import { AdminSessionProvider } from "./AdminSessionContext";
@@ -44,6 +46,7 @@ const NAV_ITEMS = [
       { href: "/admin", label: "Live Orders", icon: LayoutDashboard, exact: true },
       { href: "/admin/kitchen", label: "Kitchen Display", icon: ChefHat },
       { href: "/admin/tables", label: "Table Management", icon: TableProperties },
+      { href: "/admin/payments", label: "Payments & Bills", icon: Wallet },
     ],
   },
   {
@@ -52,13 +55,14 @@ const NAV_ITEMS = [
       { href: "/admin/menu", label: "Menu & Categories", icon: UtensilsCrossed },
       { href: "/admin/qr", label: "QR Code Studio", icon: QrCode },
       { href: "/admin/analytics", label: "Analytics & Sales", icon: BarChart3 },
+      { href: "/admin/feedback", label: "Feedback & Reviews", icon: MessageSquareHeart },
     ],
   },
   {
     section: "Team",
     items: [
       { href: "/admin/staff", label: "Staff & Settings", icon: Users },
-      { href: "/admin/settings", label: "Brand Studio", icon: Settings },
+      { href: "/admin/settings", label: "Settings & UPI", icon: Settings },
     ],
   },
 ];
@@ -117,7 +121,18 @@ function SidebarContent({ session, pathname, setSidebarOpen, handleLogout, loggi
               return item.href === "/admin" || item.href === "/admin/kitchen";
             }
             if (session.role === "waiter") {
-              return item.href === "/admin" || item.href === "/admin/tables";
+              return (
+                item.href === "/admin" ||
+                item.href === "/admin/tables" ||
+                item.href === "/admin/payments"
+              );
+            }
+            if (session.role === "cashier") {
+              return (
+                item.href === "/admin" ||
+                item.href === "/admin/tables" ||
+                item.href === "/admin/payments"
+              );
             }
             return true;
           });

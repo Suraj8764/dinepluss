@@ -13,6 +13,8 @@ const REFRESH_EVENTS = [
   "table:updated",
   "service:requested",
   "service:updated",
+  "bill:updated",
+  "feedback:new",
   "menu:updated",
 ] as const;
 

@@ -36,6 +36,11 @@ export interface IRestaurantSettings extends Document {
   serviceChargeBps: number;
   openingHours: { day: number; open: string; close: string; closed: boolean }[];
   upiId?: string;
+  upiAccountHolder?: string;
+  upiQrImageUrl?: string;
+  upiPaymentInstructions?: string;
+  googlePlaceId?: string;
+  enableFeedbackFlow: boolean;
   paymentMethods: ("cash" | "upi" | "card" | "online")[];
   createdAt: Date;
   updatedAt: Date;
@@ -118,6 +123,11 @@ const RestaurantSettingsSchema = new Schema<IRestaurantSettings>(
       default: [],
     },
     upiId: { type: String, trim: true },
+    upiAccountHolder: { type: String, trim: true },
+    upiQrImageUrl: { type: String, trim: true },
+    upiPaymentInstructions: { type: String, trim: true },
+    googlePlaceId: { type: String, trim: true },
+    enableFeedbackFlow: { type: Boolean, default: true },
     paymentMethods: { type: [String], enum: ["cash", "upi", "card", "online"], default: ["cash", "upi"] },
   },
   { timestamps: true }

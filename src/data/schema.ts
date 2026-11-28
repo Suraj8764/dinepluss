@@ -6,6 +6,13 @@ export type ThemePreset = "veloute-ivory" | "noir-charcoal" | "tuscan-clay" | "k
 export type TableStatus = "available" | "occupied" | "order_new" | "preparing" | "ready" | "call_waiter" | "bill_requested" | "dirty";
 export type OrderStatus = "pending" | "accepted" | "preparing" | "ready" | "served" | "completed" | "rejected" | "cancelled";
 export type PaymentStatus = "unpaid" | "bill_requested" | "paid";
+export type BillStatus =
+  | "NOT_REQUESTED"
+  | "PAYMENT_REQUESTED"
+  | "CUSTOMER_CLAIMED_PAID"
+  | "PAYMENT_REJECTED"
+  | "PAID"
+  | "CANCELLED";
 export type ItemPrepStatus = "queued" | "prepping" | "plated" | "done";
 export type KitchenStation = "hot" | "cold" | "pasta" | "grill" | "bar" | "pastry";
 export type PaymentMethod = "card_terminal" | "apple_pay" | "google_pay" | "upi" | "cash" | "split";
@@ -13,6 +20,24 @@ export type ServiceRequestType = "waiter" | "water" | "bill" | "sommelier" | "tu
 export type SubscriptionStatus = "trialing" | "active" | "past_due" | "expired" | "cancelled";
 export type InvitePurpose = "owner_activation" | "staff_invite" | "password_reset";
 export type AIScanStatus = "queued" | "processing" | "needs_review" | "completed" | "failed";
+
+export interface BillLineItem {
+  menuItemId: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  lineTotal: number;
+  customizations?: string;
+}
+
+export interface BillHistoryEntry {
+  event: string;
+  actorRole: string;
+  actorId?: string;
+  actorName?: string;
+  note?: string;
+  timestamp: string;
+}
 
 export const AUDIT_ACTIONS = [
   "restaurant.create",
@@ -26,7 +51,15 @@ export const AUDIT_ACTIONS = [
   "menu.price_change",
   "menu.publish",
   "payment.mark",
+  "payment.claim",
+  "payment.verify",
+  "payment.reject",
+  "bill.request",
+  "bill.remind",
+  "bill.cancel",
   "payment.razorpay",
+  "feedback.submit",
+  "feedback.resolve",
   "plan.change",
   "plan.edit",
   "qr.regenerate",
@@ -188,6 +221,11 @@ export const restaurantSettings = defineEntity({
     serviceChargeBps: f.int().def(0),
     openingHours: f.json<OpeningHours[]>().def(() => []),
     upiId: f.str().trim().opt(),
+    upiAccountHolder: f.str().trim().opt(),
+    upiQrImageUrl: f.str().trim().opt(),
+    upiPaymentInstructions: f.str().trim().opt(),
+    googlePlaceId: f.str().trim().opt(),
+    enableFeedbackFlow: f.bool().def(true),
     paymentMethods: f.json<("cash" | "upi" | "card" | "online")[]>().def(() => ["cash", "upi"]),
   },
 });
@@ -419,17 +457,43 @@ export const payments = defineEntity({
     tableId: f.id().ref("tables"),
     tableNumber: f.str(),
     orderIds: f.ids(),
+    billNumber: f.str().opt(),
+    billStatus: f.str<BillStatus>().def("PAID"),
+    customerSessionId: f.str().opt(),
+    items: f.json<BillLineItem[]>().def(() => []),
     subtotal: f.num(),
     taxAmount: f.num(),
+    serviceCharge: f.num().def(0),
+    discountAmount: f.num().def(0),
     tipAmount: f.num().def(0),
     totalAmount: f.num(),
     method: f.str<PaymentMethod>().def("card_terminal"),
     status: f.str<"pending" | "completed" | "refunded">().def("pending"),
     splitCount: f.int().def(1),
-    transactionRef: f.str(),
+    transactionRef: f.str().def(""),
+    requestedAt: f.date().opt(),
+    expiresAt: f.date().opt(),
+    reminderSentAt: f.date().opt(),
+    claimedPaidAt: f.date().opt(),
+    customerUtr: f.str().opt(),
+    customerScreenshotUrl: f.str().opt(),
+    verifiedByUserId: f.id().ref("users").opt(),
+    verifiedByName: f.str().opt(),
+    verifiedAt: f.date().opt(),
+    rejectedAt: f.date().opt(),
+    rejectionReason: f.str().opt(),
+    upiIdSnapshot: f.str().opt(),
+    upiHolderSnapshot: f.str().opt(),
+    upiQrSnapshot: f.str().opt(),
+    upiInstructionsSnapshot: f.str().opt(),
+    history: f.json<BillHistoryEntry[]>().def(() => []),
     paidAt: f.date().opt(),
   },
-  indexes: [{ fields: ["restaurantId", "createdAt"] }],
+  indexes: [
+    { fields: ["restaurantId", "createdAt"] },
+    { fields: ["restaurantId", "billStatus", "createdAt"] },
+    { fields: ["restaurantId", "tableId", "billStatus"] },
+  ],
 });
 
 export const serviceRequests = defineEntity({
@@ -491,6 +555,36 @@ export const reviews = defineEntity({
     comment: f.str().def(""),
   },
   indexes: [{ fields: ["restaurantId", "createdAt"] }, { fields: ["restaurantId", "orderId"], unique: true }],
+});
+
+export const feedbacks = defineEntity({
+  table: "feedbacks",
+  model: "Feedback",
+  fields: {
+    restaurantId: rid(),
+    tableId: f.id().ref("tables"),
+    tableNumber: f.str(),
+    tableZone: f.str().def("Main Hall"),
+    orderId: f.id().ref("orders"),
+    billId: f.id().ref("payments"),
+    billNumber: f.str().def(""),
+    customerSessionId: f.str(),
+    rating: f.int(),
+    comment: f.str().def(""),
+    tags: f.strs().def(() => []),
+    googleReviewClicked: f.bool().def(false),
+    googleReviewClickedAt: f.date().opt(),
+    submittedAt: f.date().opt(),
+    status: f.str<"new" | "resolved">().def("new"),
+    resolvedByUserId: f.id().ref("users").opt(),
+    resolvedByName: f.str().opt(),
+    resolvedAt: f.date().opt(),
+  },
+  indexes: [
+    { fields: ["restaurantId", "createdAt"] },
+    { fields: ["restaurantId", "rating"] },
+    { fields: ["restaurantId", "billId"], unique: true },
+  ],
 });
 
 export const notifications = defineEntity({
@@ -614,6 +708,7 @@ export const entities = {
   staffAssignments,
   customerSessions,
   reviews,
+  feedbacks,
   notifications,
   auditLogs,
   inviteTokens,
@@ -643,6 +738,7 @@ export type ServiceRequest = Row<typeof serviceRequests>;
 export type StaffAssignment = Row<typeof staffAssignments>;
 export type CustomerSession = Row<typeof customerSessions>;
 export type Review = Row<typeof reviews>;
+export type FeedbackRow = Row<typeof feedbacks>;
 export type Notification = Row<typeof notifications>;
 export type AuditLog = Row<typeof auditLogs>;
 export type InviteToken = Row<typeof inviteTokens>;

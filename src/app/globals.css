@@ -76,10 +76,10 @@
   --color-ring: var(--stitch-primary);
 
   /* Typography */
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", "Noto Sans Oriya", "Kohinoor Devanagari", "Noto Sans Devanagari", "Kannada Sangam MN", "Noto Sans Kannada", "Kohinoor Telugu", "Noto Sans Telugu", system-ui, sans-serif;
   --font-serif: var(--font-playfair), "Playfair Display", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
+  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", "Noto Sans Oriya", "Kohinoor Devanagari", "Noto Sans Devanagari", "Kannada Sangam MN", "Noto Sans Kannada", "Kohinoor Telugu", "Noto Sans Telugu", system-ui, sans-serif;
   --font-display-hero: var(--font-heading);
   --font-display-hero-mobile: var(--font-heading);
   --font-headline-xl: var(--font-heading);

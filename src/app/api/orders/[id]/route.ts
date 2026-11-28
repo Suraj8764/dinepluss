@@ -142,19 +142,46 @@ export async function PATCH(
         next.status = "completed";
         next.completedAt = new Date();
 
+        const ref = `TXN-STAFF-${Date.now().toString().slice(-6)}`;
+        const nowPaid = new Date();
         await db.payments.create({
           tableId: existing.tableId,
           tableNumber: existing.tableNumber,
           orderIds: [existing._id],
+          billNumber: existing.orderNumber.replace("#ORD-", "BILL-"),
+          billStatus: "PAID",
+          customerSessionId: existing.guestSessionId,
+          items: existing.items.map((it) => ({
+            menuItemId: it.menuItemId,
+            name: it.name,
+            quantity: it.quantity,
+            unitPrice: it.unitPrice,
+            lineTotal: it.unitPrice * it.quantity,
+          })),
           subtotal: existing.subtotal,
           taxAmount: existing.taxAmount,
+          serviceCharge: existing.serviceCharge || 0,
+          discountAmount: 0,
           tipAmount: existing.tipAmount || 0,
           totalAmount: existing.totalAmount,
           method: parsed.paymentMethod ?? "cash",
           status: "completed",
           splitCount: 1,
-          transactionRef: `TXN-STAFF-${Date.now().toString().slice(-6)}`,
-          paidAt: new Date(),
+          transactionRef: ref,
+          verifiedByUserId: session.userId,
+          verifiedByName: session.name,
+          verifiedAt: nowPaid,
+          paidAt: nowPaid,
+          history: [
+            {
+              event: "PAYMENT_VERIFIED",
+              actorRole: session.role,
+              actorId: session.userId,
+              actorName: session.name,
+              note: `Marked ${(parsed.paymentMethod ?? "cash").toUpperCase()} paid on live orders dashboard`,
+              timestamp: nowPaid.toISOString(),
+            },
+          ],
         });
 
         await db.serviceRequests.updateMany(

@@ -65,6 +65,12 @@ export async function PATCH(req: NextRequest) {
       restaurantUpdates.currencySymbol = parsed.currencySymbol;
 
     const settingsUpdates: Record<string, unknown> = { ...parsed };
+    if (parsed.enableWaiterCall !== undefined) {
+      settingsUpdates.enableWaiterBeacon = parsed.enableWaiterCall;
+    }
+    if (parsed.enableSommelierCall !== undefined) {
+      settingsUpdates.enableSommelierPairings = parsed.enableSommelierCall;
+    }
     delete settingsUpdates.restaurantName;
     delete settingsUpdates.subtitle;
     delete settingsUpdates.monogram;
@@ -78,6 +84,34 @@ export async function PATCH(req: NextRequest) {
     delete settingsUpdates.taxRate;
     delete settingsUpdates.serviceChargeRate;
     delete settingsUpdates.currencySymbol;
+    delete settingsUpdates.enableWaiterCall;
+    delete settingsUpdates.enableBillRequest;
+    delete settingsUpdates.enableSpecialInstructions;
+    delete settingsUpdates.enableSommelierCall;
+    delete settingsUpdates.enableTableReservation;
+    delete settingsUpdates.enableLoyaltyPoints;
+
+    const unsetFields: Record<string, 1> = {};
+    for (const optKey of [
+      "upiId",
+      "upiAccountHolder",
+      "upiQrImageUrl",
+      "upiPaymentInstructions",
+      "googlePlaceId",
+    ] as const) {
+      if (settingsUpdates[optKey] === "") {
+        delete settingsUpdates[optKey];
+        unsetFields[optKey] = 1;
+      }
+    }
+
+    const mongoSettingsOp: Record<string, unknown> = {};
+    if (Object.keys(settingsUpdates).length > 0) {
+      mongoSettingsOp.$set = settingsUpdates;
+    }
+    if (Object.keys(unsetFields).length > 0) {
+      mongoSettingsOp.$unset = unsetFields;
+    }
 
     const [restaurant, settings] = await Promise.all([
       Object.keys(restaurantUpdates).length > 0
@@ -87,11 +121,13 @@ export async function PATCH(req: NextRequest) {
             { new: true }
           ).lean()
         : Restaurant.findById(session.restaurantId).lean(),
-      RestaurantSettings.findOneAndUpdate(
-        { restaurantId: session.restaurantId },
-        { $set: settingsUpdates },
-        { new: true, upsert: true }
-      ).lean(),
+      Object.keys(mongoSettingsOp).length > 0
+        ? RestaurantSettings.findOneAndUpdate(
+            { restaurantId: session.restaurantId },
+            mongoSettingsOp,
+            { new: true, upsert: true }
+          ).lean()
+        : RestaurantSettings.findOne({ restaurantId: session.restaurantId }).lean(),
     ]);
 
     await emitSettingsUpdated(session.restaurantId, { restaurant, settings });

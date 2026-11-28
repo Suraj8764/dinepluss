@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FEEDBACK_TAGS, GOOGLE_PLACE_ID_REGEX, UPI_ID_REGEX } from "@/lib/feedback";
 
 export const loginSchema = z.object({
   email: z.string().email("Valid email required"),
@@ -188,9 +189,93 @@ export const settingsUpdateSchema = z.object({
   enableGratuity: z.boolean().optional(),
   audioChimeEnabled: z.boolean().optional(),
   defaultDarkMode: z.boolean().optional(),
+  upiId: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || UPI_ID_REGEX.test(v), {
+      message: "Enter a valid UPI ID such as restaurant@upi or name@okicici",
+    })
+    .optional(),
+  upiAccountHolder: z.string().trim().max(120).optional(),
+  upiQrImageUrl: z.string().trim().max(2000).optional(),
+  upiPaymentInstructions: z.string().trim().max(400).optional(),
+  googlePlaceId: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || GOOGLE_PLACE_ID_REGEX.test(v), {
+      message: "Enter a valid Google Place ID (letters, digits, _ or -)",
+    })
+    .optional(),
+  enableFeedbackFlow: z.boolean().optional(),
+  enableWaiterCall: z.boolean().optional(),
+  enableBillRequest: z.boolean().optional(),
+  enableSpecialInstructions: z.boolean().optional(),
+  enableSommelierCall: z.boolean().optional(),
+  enableTableReservation: z.boolean().optional(),
+  enableLoyaltyPoints: z.boolean().optional(),
 });
 
 /** Staff-only: records a cash/UPI/card-terminal payment against one served order. */
 export const markPaidSchema = z.object({
   method: z.enum(["cash", "upi", "card_terminal"]),
+});
+
+export const requestBillSchema = z
+  .object({
+    orderId: z.string().min(1).optional(),
+    tableId: z.string().min(1).optional(),
+    discountAmount: z.number().min(0).max(100000).optional(),
+  })
+  .refine((d) => Boolean(d.orderId || d.tableId), {
+    message: "Either orderId or tableId is required",
+  });
+
+export const claimPaymentSchema = z.object({
+  restaurantSlug: z.string().min(1),
+  tableNumber: z.string().min(1).optional(),
+  tableToken: z.string().min(1),
+  guestSessionId: z.string().min(4).max(120),
+  billId: z.string().min(1),
+  utrNumber: z
+    .string()
+    .trim()
+    .min(6, "Enter a valid UPI transaction ID / UTR reference (min 6 characters)")
+    .max(64)
+    .regex(/^[A-Za-z0-9\-_]+$/, "UTR reference can only contain letters, digits, or hyphens"),
+  screenshotUrl: z.string().trim().max(1_500_000).optional(),
+});
+
+export const adminVerifyBillSchema = z.object({
+  action: z.enum(["mark_paid", "reject", "remind", "cancel"]),
+  reason: z.string().trim().max(300).optional(),
+  method: z.enum(["upi", "cash", "card_terminal"]).optional(),
+});
+
+export const submitFeedbackSchema = z.object({
+  restaurantSlug: z.string().min(1),
+  tableNumber: z.string().min(1).optional(),
+  tableToken: z.string().min(1),
+  guestSessionId: z.string().min(4).max(120),
+  billId: z.string().min(1),
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().max(600).optional().default(""),
+  tags: z
+    .array(z.enum(FEEDBACK_TAGS))
+    .max(4)
+    .optional()
+    .default([]),
+  googleReviewClicked: z.boolean().optional(),
+});
+
+export const googleClickSchema = z.object({
+  restaurantSlug: z.string().min(1),
+  tableNumber: z.string().min(1).optional(),
+  tableToken: z.string().min(1),
+  guestSessionId: z.string().min(4).max(120),
+  billId: z.string().min(1),
+  rating: z.number().int().min(1).max(5).optional(),
+});
+
+export const resolveFeedbackSchema = z.object({
+  status: z.enum(["new", "resolved"]),
 });

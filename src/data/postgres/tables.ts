@@ -152,6 +152,7 @@ export const {
   staffAssignments: staffAssignmentsTable,
   customerSessions: customerSessionsTable,
   reviews: reviewsTable,
+  feedbacks: feedbacksTable,
   notifications: notificationsTable,
   auditLogs: auditLogsTable,
   inviteTokens: inviteTokensTable,

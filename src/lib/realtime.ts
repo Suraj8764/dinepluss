@@ -11,6 +11,8 @@ export {
   emitTableUpdated,
   emitSettingsUpdated,
   emitMenuUpdated,
+  emitBillUpdated,
+  emitFeedbackSubmitted,
   emitSupportMessage,
   emitSupportRead,
 } from "./pusher";
