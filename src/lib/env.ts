@@ -53,6 +53,8 @@ const envSchema = z
   NEXT_PUBLIC_PUSHER_CLUSTER: optional,
   AI_VISION_API_KEY: optional,
   AI_VISION_MODEL: optional,
+  OPENAI_API_KEY: optional,
+  VOICE_INTENT_MODEL: optional,
   })
   .superRefine((env, ctx) => {
     const need = (key: keyof typeof env, provider: string) => {

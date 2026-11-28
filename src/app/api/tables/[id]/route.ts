@@ -16,6 +16,7 @@ import { revokeTableSessions } from "@/lib/table-session";
 import { getTenantDb } from "@/lib/tenant-db";
 import { tableUpdateSchema } from "@/lib/validation";
 import { writeAudit } from "@/server/services/audit";
+import { assertRestaurantWritable } from "@/server/services/billing";
 
 export async function PATCH(
   req: NextRequest,
@@ -23,6 +24,7 @@ export async function PATCH(
 ) {
   try {
     const session = await requireStaffSession(["owner", "manager", "waiter"]);
+    await assertRestaurantWritable(session.restaurantId);
     const role = normalizeRole(session.role);
     if (!role) throw new ForbiddenError();
 

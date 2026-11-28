@@ -4,6 +4,7 @@ import { handleApiError } from "@/lib/api-utils";
 import { emitMenuUpdated } from "@/lib/realtime";
 import { categorySchema } from "@/lib/validation";
 import { getTenantDb } from "@/lib/tenant-db";
+import { assertRestaurantWritable } from "@/server/services/billing";
 
 export async function PATCH(
   req: NextRequest,
@@ -11,6 +12,7 @@ export async function PATCH(
 ) {
   try {
     const session = await requireStaffSession(["owner", "manager"]);
+    await assertRestaurantWritable(session.restaurantId);
     const db = await getTenantDb(session);
     const { id } = await context.params;
     const body = await req.json();
@@ -39,6 +41,7 @@ export async function DELETE(
 ) {
   try {
     const session = await requireStaffSession(["owner", "manager"]);
+    await assertRestaurantWritable(session.restaurantId);
     const db = await getTenantDb(session);
     const { id } = await context.params;
 

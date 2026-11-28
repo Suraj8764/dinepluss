@@ -57,6 +57,7 @@ const SETTINGS_KEYS = [
   "enableSommelierPairings",
   "enableDietaryFilter",
   "enableWaiterBeacon",
+  "enableVoiceServiceRequests",
   "enableSplitBill",
   "enableGratuity",
   "defaultDarkMode",

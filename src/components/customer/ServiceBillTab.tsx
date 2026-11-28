@@ -8,6 +8,7 @@ import {
   Droplets,
   History,
   Hourglass,
+  Mic,
   ReceiptText,
   ShieldCheck,
   Split,
@@ -26,6 +27,7 @@ import type {
 } from "@/types/platform";
 import { formatMoney, formatTime } from "./format";
 import { ManualPaymentSection } from "./ManualPaymentSection";
+import { VoiceServiceRequest } from "./VoiceServiceRequest";
 
 interface ServiceBillTabProps {
   restaurant: RestaurantDTO;
@@ -50,6 +52,7 @@ interface ServiceBillTabProps {
     note: string,
     toastText: string
   ) => void;
+  onVoiceRequestSent: (request: ServiceRequestDTO, cooldown: boolean) => void;
 }
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -78,6 +81,7 @@ export function ServiceBillTab({
   recentDispatchNote,
   onDismissDispatchNote,
   onServiceAction,
+  onVoiceRequestSent,
 }: ServiceBillTabProps) {
   const unpaidSubtotal = unpaidOrders.reduce((s, o) => s + o.subtotal, 0);
   const unpaidTax = unpaidOrders.reduce((s, o) => s + o.taxAmount, 0);
@@ -149,6 +153,13 @@ export function ServiceBillTab({
       )}
 
       {/* 2-Column Quick Service Action Cards */}
+      <VoiceServiceRequest
+        tableId={table._id}
+        tableNumber={table.tableNumber}
+        enabled={settings?.enableVoiceServiceRequests !== false}
+        onRequestSent={onVoiceRequestSent}
+      />
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-space-sm">
         <button
           type="button"
@@ -306,17 +317,31 @@ export function ServiceBillTab({
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-label-lg text-on-surface capitalize">
                           {sr.type.replace(/_/g, " ")} Request
+                          {sr.requestCount > 1 ? ` x${sr.requestCount}` : ""}
                         </span>
+                        {sr.source === "voice" && (
+                          <span className="inline-flex items-center gap-1 font-label-sm text-primary">
+                            <Mic className="h-3 w-3" /> Voice
+                          </span>
+                        )}
                         <span
                           className={`font-label-sm px-2 py-0.5 rounded-full capitalize font-semibold ${badgeCls}`}
                         >
-                          {sr.status}
+                          {sr.status === "acknowledged"
+                            ? "On the way"
+                            : sr.status === "resolved"
+                              ? "Done"
+                              : "Sent"}
                         </span>
                       </div>
                       <div className="font-body-sm text-tertiary mt-0.5 truncate">
                         {sr.acknowledgedBy ? `${sr.acknowledgedBy} · ` : ""}
                         {formatTime(sr.createdAt)}
-                        {sr.note ? ` · ${sr.note}` : ""}
+                        {sr.type === "custom" && sr.source === "voice"
+                          ? ` · ${sr.transcript || sr.note}`
+                          : sr.note
+                            ? ` · ${sr.note}`
+                            : ""}
                       </div>
                     </div>
                   </div>

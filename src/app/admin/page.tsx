@@ -29,7 +29,7 @@ export default async function AdminOrdersPage() {
         { sort: { createdAt: -1 } }
       ),
       db.tables.find({}),
-      db.serviceRequests.find({ status: "active" }),
+      db.serviceRequests.find({ status: { $in: ["active", "acknowledged"] } }),
       db.payments.find({}, { sort: { updatedAt: -1 }, limit: 80 }),
       db.restaurantSettings.findOne({}),
       store.restaurants.findById(db.restaurantId),
@@ -81,6 +81,10 @@ export default async function AdminOrdersPage() {
     tableNumber: String(r.tableNumber ?? ""),
     type: String(r.type ?? "waiter"),
     message: r.note ?? undefined,
+    source: r.source ?? "tap",
+    transcript: r.transcript ?? undefined,
+    requestCount: r.requestCount ?? 1,
+    status: r.status,
     createdAt:
       r.createdAt instanceof Date
         ? r.createdAt.toISOString()

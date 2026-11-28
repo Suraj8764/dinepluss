@@ -47,6 +47,7 @@ import { formatMoney } from "./format";
 import { KitchenLiveTab } from "./KitchenLiveTab";
 import { ManualPaymentSection } from "./ManualPaymentSection";
 import { ServiceBillTab } from "./ServiceBillTab";
+import { VoiceServiceRequest } from "./VoiceServiceRequest";
 
 interface CustomerExperienceProps {
   initialRestaurant: RestaurantDTO;
@@ -54,6 +55,7 @@ interface CustomerExperienceProps {
   initialTable: TableDTO;
   initialCategories: MenuCategoryDTO[];
   initialItems: MenuItemDTO[];
+  orderingUnavailable?: boolean;
 }
 
 type BottomTab = "menu" | "kitchen-live" | "cellar" | "service";
@@ -64,6 +66,7 @@ export function CustomerExperience({
   initialTable,
   initialCategories,
   initialItems,
+  orderingUnavailable = false,
 }: CustomerExperienceProps) {
   const [restaurant, setRestaurant] = useState<RestaurantDTO>(initialRestaurant);
   const [settings, setSettings] = useState<RestaurantSettingsDTO | null>(
@@ -520,9 +523,14 @@ export function CustomerExperience({
       });
       if (res.ok) {
         const data = await res.json();
-        setServiceRequests((prev) => [data.serviceRequest, ...prev]);
-        setRecentDispatchNote(toastText);
-        showToast(toastText);
+        const alreadyNotified = Boolean(data.cooldown);
+        setServiceRequests((prev) => [
+          data.serviceRequest,
+          ...prev.filter((request) => request._id !== data.serviceRequest._id),
+        ]);
+        const notice = alreadyNotified ? "Staff already notified" : toastText;
+        setRecentDispatchNote(notice);
+        showToast(notice);
       } else {
         const err = await res.json();
         if (
@@ -539,6 +547,21 @@ export function CustomerExperience({
       showToast("Connection error sending request");
     }
   };
+
+  const handleVoiceRequestSent = useCallback(
+    (request: ServiceRequestDTO, cooldown: boolean) => {
+      setServiceRequests((prev) => [
+        request,
+        ...prev.filter((existing) => existing._id !== request._id),
+      ]);
+      const notice = cooldown
+        ? "Staff already notified"
+        : `Staff notified for Table ${table.tableNumber}`;
+      setRecentDispatchNote(notice);
+      showToast(notice);
+    },
+    [showToast, table.tableNumber]
+  );
 
   const handleAddToCart = (entry: CartItemInput, replaceCartKey?: string) => {
     idempotencyKeyRef.current = null;
@@ -1172,6 +1195,13 @@ export function CustomerExperience({
           </section>
         )}
 
+        {orderingUnavailable && (
+          <section className="w-full rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950 shadow-sm" role="status">
+            <p className="font-semibold">Ordering is temporarily unavailable</p>
+            <p className="mt-1 text-sm">This restaurant is temporarily unable to accept new orders. Existing bills can still be settled with staff.</p>
+          </section>
+        )}
+
         {!restaurant.isOpen && (
           <section className="w-full rounded-xl bg-error-container/70 text-on-error-container p-3.5 flex items-center gap-2.5 text-xs font-medium shadow-xs">
             <AlertTriangle className="w-4 h-4 shrink-0" />
@@ -1559,8 +1589,11 @@ export function CustomerExperience({
               )}
 
             {/* Quick Table Assistance Footer Card */}
-            {settings?.enableWaiterBeacon !== false && (
-              <section className="w-full bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex items-center justify-between gap-3">
+            {(settings?.enableWaiterBeacon !== false ||
+              settings?.enableVoiceServiceRequests !== false) && (
+              <section className="grid w-full gap-3 md:grid-cols-2">
+                {settings?.enableWaiterBeacon !== false && (
+                <div className="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary shrink-0">
                     <Headset className="w-5 h-5" />
@@ -1587,6 +1620,14 @@ export function CustomerExperience({
                 >
                   Call Host
                 </button>
+                </div>
+                )}
+                <VoiceServiceRequest
+                  tableId={table._id}
+                  tableNumber={table.tableNumber}
+                  enabled={settings?.enableVoiceServiceRequests !== false}
+                  onRequestSent={handleVoiceRequestSent}
+                />
               </section>
             )}
           </>
@@ -1654,6 +1695,7 @@ export function CustomerExperience({
             recentDispatchNote={recentDispatchNote}
             onDismissDispatchNote={() => setRecentDispatchNote(null)}
             onServiceAction={handleServiceAction}
+            onVoiceRequestSent={handleVoiceRequestSent}
           />
         )}
       </main>
@@ -1911,6 +1953,7 @@ export function CustomerExperience({
         table={table}
         settings={settings}
         submitting={submittingOrder}
+        orderingEnabled={!orderingUnavailable}
         orderError={orderError}
         onClose={() => setCartOpen(false)}
         onUpdateQty={handleUpdateCartQty}

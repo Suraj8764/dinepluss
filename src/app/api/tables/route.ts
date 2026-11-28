@@ -13,6 +13,7 @@ import { syncTableQrCodeRecord } from "@/lib/qr-session";
 import { emitTableUpdated } from "@/lib/realtime";
 import { getTenantDb } from "@/lib/tenant-db";
 import { tableCreateSchema } from "@/lib/validation";
+import { assertPlanLimit } from "@/server/services/billing";
 
 export async function GET(req: NextRequest) {
   try {
@@ -84,6 +85,8 @@ export async function POST(req: NextRequest) {
         { status: 409 }
       );
     }
+
+    await assertPlanLimit(session.restaurantId, "tables");
 
     const restaurant = await store.restaurants.findById(db.restaurantId);
     if (!restaurant) {

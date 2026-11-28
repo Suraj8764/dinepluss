@@ -58,6 +58,7 @@ export interface RestaurantSettingsDTO {
   enableSommelierPairings: boolean;
   enableDietaryFilter: boolean;
   enableWaiterBeacon: boolean;
+  enableVoiceServiceRequests: boolean;
   enableSplitBill: boolean;
   enableGratuity: boolean;
   audioChimeEnabled: boolean;
@@ -196,9 +197,14 @@ export interface ServiceRequestDTO {
   tableId: string;
   tableNumber: string;
   tableZone: string;
-  type: "waiter" | "water" | "bill" | "sommelier" | "turnover_clean";
+  type: "waiter" | "water" | "bill" | "sommelier" | "turnover_clean" | "custom";
   note: string;
   status: "active" | "acknowledged" | "resolved";
+  source: "voice" | "tap";
+  transcript?: string;
+  language?: string;
+  requestCount: number;
+  lastRequestedAt?: string;
   acknowledgedBy?: string;
   createdAt: string;
 }

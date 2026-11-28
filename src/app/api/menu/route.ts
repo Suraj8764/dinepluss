@@ -4,6 +4,7 @@ import { handleApiError, slugify } from "@/lib/api-utils";
 import { emitMenuUpdated } from "@/lib/realtime";
 import { menuItemSchema } from "@/lib/validation";
 import { getTenantDb } from "@/lib/tenant-db";
+import { assertRestaurantWritable } from "@/server/services/billing";
 
 export async function GET() {
   try {
@@ -29,6 +30,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const session = await requireStaffSession(["owner", "manager"]);
+    await assertRestaurantWritable(session.restaurantId);
     const db = await getTenantDb(session);
 
     const body = await req.json();

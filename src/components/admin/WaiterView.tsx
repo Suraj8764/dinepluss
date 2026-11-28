@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Bell, CheckCircle, Clock, Utensils } from "lucide-react";
+import { Bell, CheckCircle, Clock, Mic, Utensils } from "lucide-react";
 import { useStaffLive } from "@/lib/use-staff-live";
 
 interface WaiterOrder {
@@ -17,6 +17,10 @@ interface ServiceReq {
   tableNumber: string;
   type: string;
   message?: string;
+  source?: "voice" | "tap";
+  transcript?: string;
+  requestCount?: number;
+  status?: "active" | "acknowledged";
   createdAt: string;
 }
 
@@ -40,11 +44,13 @@ const REQUEST_ICONS: Record<string, string> = {
   bill: "🧾",
   sommelier: "🍷",
   turnover_clean: "🧹",
+  custom: "📝",
 };
 
 export default function WaiterView({ readyOrders: initial, serviceRequests: initialReqs, currencySymbol = "₹", restaurantName }: WaiterViewProps) {
   const [orders, setOrders] = useState<WaiterOrder[]>(initial);
   const [requests, setRequests] = useState<ServiceReq[]>(initialReqs);
+  const [serviceError, setServiceError] = useState<string | null>(null);
   const [prevInitial, setPrevInitial] = useState(initial);
   const [prevInitialReqs, setPrevInitialReqs] = useState(initialReqs);
   if (initial !== prevInitial) {
@@ -66,13 +72,26 @@ export default function WaiterView({ readyOrders: initial, serviceRequests: init
     setOrders((prev) => prev.filter((o) => o._id !== orderId));
   }, []);
 
-  const resolveRequest = useCallback(async (reqId: string) => {
-    await fetch(`/api/service-requests/${reqId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "resolved" }),
-    });
-    setRequests((prev) => prev.filter((r) => r._id !== reqId));
+  const updateRequest = useCallback(async (reqId: string, status: "acknowledged" | "resolved") => {
+    try {
+      const response = await fetch(`/api/service-requests/${reqId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status }),
+      });
+      if (!response.ok) {
+        setServiceError("Could not update this service request. Please try again.");
+        return;
+      }
+      setServiceError(null);
+      if (status === "resolved") {
+        setRequests((prev) => prev.filter((r) => r._id !== reqId));
+      } else {
+        setRequests((prev) => prev.map((r) => r._id === reqId ? { ...r, status } : r));
+      }
+    } catch {
+      setServiceError("Connection problem updating this service request.");
+    }
   }, []);
 
   return (
@@ -116,6 +135,11 @@ export default function WaiterView({ readyOrders: initial, serviceRequests: init
             <Bell className="w-4 h-4" /> Service Requests
           </h2>
           <div className="space-y-2">
+            {serviceError && (
+              <p role="alert" className="rounded-xl px-3 py-2 text-sm" style={{ background: "var(--stitch-error-container)", color: "var(--stitch-error)" }}>
+                {serviceError}
+              </p>
+            )}
             {requests.map((req) => (
               <div
                 key={req._id}
@@ -130,8 +154,24 @@ export default function WaiterView({ readyOrders: initial, serviceRequests: init
                   <div>
                     <p className="text-sm font-semibold" style={{ color: "var(--stitch-on-surface)" }}>
                       Table {req.tableNumber} · {req.type.replace("_", " ")}
+                      {(req.requestCount ?? 1) > 1 ? ` x${req.requestCount}` : ""}
                     </p>
-                    {req.message && (
+                    {req.source === "voice" && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide" style={{ color: "var(--stitch-primary)" }}>
+                        <Mic className="h-3 w-3" /> Voice
+                      </span>
+                    )}
+                    {req.type === "custom" && (req.transcript || req.message) && (
+                      <p className="text-xs" style={{ color: "var(--stitch-on-surface-variant)" }}>
+                        “{req.transcript || req.message}”
+                      </p>
+                    )}
+                    {req.status === "acknowledged" && (
+                      <p className="text-xs font-semibold" style={{ color: "var(--stitch-primary)" }}>
+                        On the way
+                      </p>
+                    )}
+                    {req.message && !(req.type === "custom" && req.source === "voice") && (
                       <p className="text-xs" style={{ color: "var(--stitch-on-surface-variant)" }}>
                         {req.message}
                       </p>
@@ -142,13 +182,24 @@ export default function WaiterView({ readyOrders: initial, serviceRequests: init
                     </p>
                   </div>
                 </div>
-                <button
-                  onClick={() => resolveRequest(req._id)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0"
-                  style={{ background: "var(--stitch-primary)", color: "var(--stitch-on-primary)" }}
-                >
-                  Done
-                </button>
+                <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+                  {req.status !== "acknowledged" && (
+                    <button
+                      onClick={() => void updateRequest(req._id, "acknowledged")}
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold"
+                      style={{ background: "var(--stitch-secondary-container)", color: "var(--stitch-on-secondary-container)" }}
+                    >
+                      Acknowledge
+                    </button>
+                  )}
+                  <button
+                    onClick={() => void updateRequest(req._id, "resolved")}
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold"
+                    style={{ background: "var(--stitch-primary)", color: "var(--stitch-on-primary)" }}
+                  >
+                    Done
+                  </button>
+                </div>
               </div>
             ))}
           </div>

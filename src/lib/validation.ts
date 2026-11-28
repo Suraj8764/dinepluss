@@ -185,6 +185,7 @@ export const settingsUpdateSchema = z.object({
   enableSommelierPairings: z.boolean().optional(),
   enableDietaryFilter: z.boolean().optional(),
   enableWaiterBeacon: z.boolean().optional(),
+  enableVoiceServiceRequests: z.boolean().optional(),
   enableSplitBill: z.boolean().optional(),
   enableGratuity: z.boolean().optional(),
   audioChimeEnabled: z.boolean().optional(),

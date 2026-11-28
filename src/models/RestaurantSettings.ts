@@ -26,6 +26,7 @@ export interface IRestaurantSettings extends Document {
   enableSommelierPairings: boolean;
   enableDietaryFilter: boolean;
   enableWaiterBeacon: boolean;
+  enableVoiceServiceRequests: boolean;
   enableSplitBill: boolean;
   enableGratuity: boolean;
   audioChimeEnabled: boolean;
@@ -101,6 +102,7 @@ const RestaurantSettingsSchema = new Schema<IRestaurantSettings>(
     enableSommelierPairings: { type: Boolean, default: true },
     enableDietaryFilter: { type: Boolean, default: true },
     enableWaiterBeacon: { type: Boolean, default: true },
+    enableVoiceServiceRequests: { type: Boolean, default: true },
     enableSplitBill: { type: Boolean, default: false },
     enableGratuity: { type: Boolean, default: true },
     audioChimeEnabled: { type: Boolean, default: true },

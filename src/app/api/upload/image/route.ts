@@ -4,6 +4,7 @@ import { requireStaffSession } from "@/lib/auth";
 import { handleApiError } from "@/lib/api-utils";
 import { getEnv, integrations } from "@/lib/env";
 import { ForbiddenError, hasPermission, normalizeRole } from "@/lib/permissions";
+import { assertRestaurantWritable } from "@/server/services/billing";
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -18,6 +19,7 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export async function POST(req: NextRequest) {
   try {
     const session = await requireStaffSession(["owner", "manager"]);
+    await assertRestaurantWritable(session.restaurantId);
     const role = normalizeRole(session.role);
     if (!role || (!hasPermission(role, "menu:write") && !hasPermission(role, "settings:write"))) {
       throw new ForbiddenError("You do not have permission to upload images");

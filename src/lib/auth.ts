@@ -145,5 +145,24 @@ export async function requirePermission(permission: Permission): Promise<StaffSe
   if (!session) throw new AuthError("Authentication required", 401);
   const role = normalizeRole(session.role);
   if (!role || !hasPermission(role, permission)) throw new ForbiddenError();
+  if (
+    session.role !== "super_admin" &&
+    permission !== "subscription:view" &&
+    permission !== "bills:view" &&
+    permission !== "payments:mark"
+  ) {
+    const store = await getStore();
+    const subscription = await store.subscriptions.findOne({ restaurantId: session.restaurantId });
+    const now = Date.now();
+    const periodEnd = subscription ? new Date(subscription.currentPeriodEnd).getTime() : 0;
+    const graceEnd = subscription
+      ? subscription.graceEndsAt
+        ? new Date(subscription.graceEndsAt).getTime()
+        : periodEnd + 3 * 24 * 60 * 60 * 1000
+      : 0;
+    const locked = !subscription || subscription.status === "CANCELLED" || subscription.status === "SUSPENDED" ||
+      (periodEnd <= now && (subscription.trialPass || !graceEnd || graceEnd <= now));
+    if (locked) throw new ForbiddenError("Subscription suspended. Restaurant access is read-only; visit Billing to restore service.");
+  }
   return session;
 }

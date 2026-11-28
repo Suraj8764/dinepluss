@@ -6,6 +6,7 @@ import { ForbiddenError, hasPermission, normalizeRole } from "@/lib/permissions"
 import { emitMenuUpdated, emitSettingsUpdated } from "@/lib/realtime";
 import { settingsUpdateSchema } from "@/lib/validation";
 import { Restaurant, RestaurantSettings } from "@/models";
+import { assertRestaurantWritable } from "@/server/services/billing";
 
 export async function GET() {
   try {
@@ -26,6 +27,7 @@ export async function GET() {
 export async function PATCH(req: NextRequest) {
   try {
     const session = await requireStaffSession(["owner", "manager"]);
+    await assertRestaurantWritable(session.restaurantId);
     await connectDB();
 
     const body = await req.json();

@@ -30,10 +30,22 @@ export async function ensureDefaultPlans(): Promise<void> {
 export async function listPlans(options: { includeInactive?: boolean } = {}): Promise<PlanView[]> {
   await ensureDefaultPlans();
   const store = await getStore();
-  const [plans, counts] = await Promise.all([
+  const [plans, subscriptions] = await Promise.all([
     store.plans.find(options.includeInactive ? {} : { isActive: true }, { sort: { sortOrder: 1 } }),
-    store.subscriptions.groupCount("planId"),
+    store.subscriptions.find({ status: { $in: ["ACTIVE", "DUE_SOON", "PAST_DUE"] } }),
   ]);
+  const now = Date.now();
+  const counts = new Map<string, number>();
+  for (const subscription of subscriptions) {
+    const periodIsCurrent = new Date(subscription.currentPeriodEnd).getTime() > now;
+    const graceEnd = subscription.graceEndsAt
+      ? new Date(subscription.graceEndsAt).getTime()
+      : new Date(subscription.currentPeriodEnd).getTime() + 3 * 86_400_000;
+    const graceIsCurrent = subscription.status !== "TRIAL" && subscription.status !== "CANCELLED" &&
+      new Date(subscription.currentPeriodEnd).getTime() <= now && graceEnd > now && !subscription.trialPass;
+    if (!periodIsCurrent && !graceIsCurrent) continue;
+    counts.set(subscription.planId, (counts.get(subscription.planId) ?? 0) + 1);
+  }
   return plans.map((p) => ({
     id: p._id,
     key: p.key,

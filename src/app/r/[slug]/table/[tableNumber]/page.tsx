@@ -3,6 +3,7 @@ import Link from "next/link";
 import { resolveValidatedTableContext } from "@/lib/qr-session";
 import { toPublicRestaurant, toPublicSettings, toPublicTable } from "@/lib/public-dto";
 import { CustomerExperience } from "@/components/customer/CustomerExperience";
+import { canRestaurantAcceptOrders } from "@/server/services/billing";
 
 export const dynamic = "force-dynamic";
 
@@ -45,10 +46,11 @@ export default async function CustomerTablePage({
 
   const { restaurant, table, db } = validated;
 
-  const [settings, categories, items] = await Promise.all([
+  const [settings, categories, items, canOrder] = await Promise.all([
     db.restaurantSettings.findOne({}),
     db.menuCategories.find({ isActive: true }, { sort: { sortOrder: 1, createdAt: 1 } }),
     db.menuItems.find({}, { sort: { sortOrder: 1, createdAt: 1 } }),
+    canRestaurantAcceptOrders(restaurant._id),
   ]);
 
   return (
@@ -58,6 +60,7 @@ export default async function CustomerTablePage({
       initialTable={JSON.parse(JSON.stringify(toPublicTable(table)))}
       initialCategories={JSON.parse(JSON.stringify(categories))}
       initialItems={JSON.parse(JSON.stringify(items))}
+      orderingUnavailable={!canOrder}
     />
   );
 }

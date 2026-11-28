@@ -5,7 +5,8 @@ export type ServiceRequestType =
   | "water"
   | "bill"
   | "sommelier"
-  | "turnover_clean";
+  | "turnover_clean"
+  | "custom";
 
 export interface IServiceRequest extends Document {
   restaurantId: Types.ObjectId;
@@ -15,6 +16,11 @@ export interface IServiceRequest extends Document {
   guestSessionId?: string;
   type: ServiceRequestType;
   note: string;
+  source: "voice" | "tap";
+  transcript?: string;
+  language?: string;
+  requestCount: number;
+  lastRequestedAt?: Date;
   status: "active" | "acknowledged" | "resolved";
   acknowledgedBy?: string;
   resolvedAt?: Date;
@@ -41,10 +47,15 @@ const ServiceRequestSchema = new Schema<IServiceRequest>(
     guestSessionId: { type: String },
     type: {
       type: String,
-      enum: ["waiter", "water", "bill", "sommelier", "turnover_clean"],
+      enum: ["waiter", "water", "bill", "sommelier", "turnover_clean", "custom"],
       required: true,
     },
     note: { type: String, required: true },
+    source: { type: String, enum: ["voice", "tap"], default: "tap" },
+    transcript: { type: String },
+    language: { type: String },
+    requestCount: { type: Number, default: 1, min: 1 },
+    lastRequestedAt: { type: Date },
     status: {
       type: String,
       enum: ["active", "acknowledged", "resolved"],

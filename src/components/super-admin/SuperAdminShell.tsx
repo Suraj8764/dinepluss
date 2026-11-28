@@ -9,6 +9,7 @@ const NAV = [
   { href: "/super-admin", label: "Overview", icon: "analytics", exact: true },
   { href: "/super-admin/restaurants", label: "Restaurants", icon: "store" },
   { href: "/super-admin/plans", label: "Plans & Pricing", icon: "monetization_on" },
+  { href: "/super-admin/billing", label: "Billing & Payments", icon: "receipt_long" },
   { href: "/super-admin/support", label: "Support Chat", icon: "support_agent" },
 ];
 

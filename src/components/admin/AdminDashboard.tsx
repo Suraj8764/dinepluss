@@ -15,6 +15,7 @@ import {
   XCircle,
   CheckCircle2,
   ArrowRight,
+  Mic,
   X,
 } from "lucide-react";
 import { useStaffLive } from "@/lib/use-staff-live";
@@ -67,6 +68,10 @@ export interface DashboardServiceReq {
   tableNumber: string;
   type: string;
   message?: string;
+  source?: "voice" | "tap";
+  transcript?: string;
+  requestCount?: number;
+  status?: "active" | "acknowledged" | "resolved";
   createdAt: string;
 }
 
@@ -421,6 +426,15 @@ export default function AdminDashboard({
 
   useStaffLive({ chimeOn: ["order:new", "bill:updated", "service:requested"] });
   const serviceReqs = initialReqs;
+  const groupedServiceReqs = Array.from(
+    serviceReqs.reduce((groups, request) => {
+      const key = `${request.tableNumber}:${request.type}`;
+      const current = groups.get(key);
+      if (current) current.count += request.requestCount ?? 1;
+      else groups.set(key, { ...request, count: request.requestCount ?? 1 });
+      return groups;
+    }, new Map<string, DashboardServiceReq & { count: number }>()).values()
+  );
   const [filter, setFilter] = useState<FilterKey>("all");
   const [bannerMsg, setBannerMsg] = useState<{ text: string; isError?: boolean } | null>(null);
   const [billActionId, setBillActionId] = useState<string | null>(null);
@@ -763,16 +777,27 @@ export default function AdminDashboard({
         >
           <p className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--stitch-error)" }}>
             <AlertTriangle className="w-4 h-4" />
-            {serviceReqs.length} Service Request{serviceReqs.length > 1 ? "s" : ""}
+            {groupedServiceReqs.length} Active Service Request{groupedServiceReqs.length > 1 ? " Types" : ""}
           </p>
           <div className="flex flex-wrap gap-2">
-            {serviceReqs.map((r) => (
+            {groupedServiceReqs.map((r) => (
               <span
                 key={r._id}
                 className="px-3 py-1 rounded-full text-xs font-semibold"
                 style={{ background: "var(--stitch-on-error)", color: "var(--stitch-error)" }}
               >
-                Table {r.tableNumber} · {r.type.replace("_", " ")}
+                Table {r.tableNumber} · {r.type.replace("_", " ")}{r.count > 1 ? ` x${r.count}` : ""}
+                {r.source === "voice" && (
+                  <span className="ml-1 inline-flex items-center gap-1">
+                    <Mic className="h-3 w-3" aria-label="Voice request" />
+                    Voice
+                  </span>
+                )}
+                {r.type === "custom" && (r.transcript || r.message) && (
+                  <span className="ml-1 block max-w-60 truncate font-normal">
+                    “{r.transcript || r.message}”
+                  </span>
+                )}
               </span>
             ))}
           </div>

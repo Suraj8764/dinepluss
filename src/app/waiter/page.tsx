@@ -16,7 +16,10 @@ export default async function WaiterPage() {
     Order.find({ restaurantId: session.restaurantId, status: "ready" })
       .sort({ updatedAt: -1 })
       .lean(),
-    ServiceRequest.find({ restaurantId: session.restaurantId, status: "active" })
+    ServiceRequest.find({
+      restaurantId: session.restaurantId,
+      status: { $in: ["active", "acknowledged"] },
+    })
       .sort({ createdAt: -1 })
       .lean(),
     Restaurant.findById(session.restaurantId).select("name currencySymbol").lean(),
@@ -38,6 +41,10 @@ export default async function WaiterPage() {
     tableNumber: String(r.tableNumber ?? ""),
     type: String(r.type ?? "waiter"),
     message: (r.note as string) ?? (r.message as string) ?? undefined,
+    source: r.source === "voice" ? ("voice" as const) : ("tap" as const),
+    transcript: (r.transcript as string) ?? undefined,
+    requestCount: Number(r.requestCount ?? 1),
+    status: String(r.status ?? "active") as "active" | "acknowledged",
     createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
   }));
 

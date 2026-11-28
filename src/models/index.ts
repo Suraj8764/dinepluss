@@ -9,6 +9,8 @@ export { RestaurantSettings } from "./RestaurantSettings";
 export { ServiceRequest } from "./ServiceRequest";
 export { Plan } from "./Plan";
 export { Subscription } from "./Subscription";
+export { Invoice } from "./Invoice";
+export { SubscriptionPayment } from "./SubscriptionPayment";
 export { Branch } from "./Branch";
 export { QRCode } from "./QRCode";
 export { MenuVariant } from "./MenuVariant";

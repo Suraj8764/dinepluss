@@ -27,6 +27,7 @@ interface CartSheetProps {
   table: TableDTO;
   settings: RestaurantSettingsDTO | null;
   submitting: boolean;
+  orderingEnabled?: boolean;
   orderError?: string | null;
   onClose: () => void;
   onUpdateQty: (cartKey: string, delta: number) => void;
@@ -42,6 +43,7 @@ export function CartSheet({
   table,
   settings,
   submitting,
+  orderingEnabled = true,
   orderError,
   onClose,
   onUpdateQty,
@@ -316,13 +318,13 @@ export function CartSheet({
           <div className="p-space-md bg-surface-container-low pb-safe">
             <button
               type="button"
-              disabled={submitting || !restaurant.isOpen}
+              disabled={submitting || !restaurant.isOpen || !orderingEnabled}
               onClick={() => onSubmitOrder(tipPercent)}
               className="w-full min-h-[52px] rounded-full bg-primary-container hover:bg-primary disabled:opacity-60 text-on-primary-container font-label-lg font-semibold px-6 flex items-center justify-between shadow-md active:scale-[0.98] transition-all cursor-pointer"
             >
               <span className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5" />
-                {submitting ? "Sending to Kitchen..." : "Place Order"}
+                {submitting ? "Sending to Kitchen..." : orderingEnabled ? "Place Order" : "Ordering temporarily unavailable"}
               </span>
               <span className="flex items-center gap-1.5 font-bold tabular-nums">
                 {formatMoney(

@@ -38,6 +38,7 @@ export default async function SettingsPage() {
         enableTableReservation: (s.enableTableReservation as boolean) ?? false,
         enableLoyaltyPoints: (s.enableLoyaltyPoints as boolean) ?? false,
         enableSommelierCall: (s.enableSommelierCall as boolean) ?? false,
+        enableVoiceServiceRequests: (s.enableVoiceServiceRequests as boolean) ?? true,
         upiId: (s.upiId as string) ?? "",
         upiAccountHolder: (s.upiAccountHolder as string) ?? "",
         upiQrImageUrl: (s.upiQrImageUrl as string) ?? "",

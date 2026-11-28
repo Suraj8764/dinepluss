@@ -155,11 +155,12 @@ export async function provisionRestaurant(actor: Actor, input: ProvisionRestaura
     await store.subscriptions.create({
       restaurantId,
       planId: plan._id,
-      status: trialing ? "trialing" : "active",
-      trialEndsAt: trialing ? periodEnd : undefined,
+      status: trialing ? "TRIAL" : "ACTIVE",
       currentPeriodStart: now,
-      renewsAt: periodEnd,
-      pricePaise: plan.pricePaise,
+      currentPeriodEnd: periodEnd,
+      trialUsed: false,
+      trialPass: false,
+      priceAtSignup: plan.pricePaise,
     });
     rollbackSteps.push(() => store.subscriptions.deleteMany({ restaurantId }));
 
@@ -215,7 +216,7 @@ export async function updateRestaurant(actor: Actor, restaurantId: string, patch
     const plan = await store.plans.findOne({ _id: planId, isActive: true });
     if (!plan) throw new HttpError(400, "Selected plan is not available");
     await store.restaurants.updateOne({ _id: restaurantId }, { $set: { planId: plan._id } });
-    await store.subscriptions.updateOne({ restaurantId }, { $set: { planId: plan._id, pricePaise: plan.pricePaise } });
+    await store.subscriptions.updateOne({ restaurantId }, { $set: { planId: plan._id } });
     await syncRestaurantPlanFields(restaurantId, plan);
     await writeAudit({
       action: "plan.change",

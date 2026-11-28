@@ -13,7 +13,13 @@ export const AUDIT_ACTIONS = [
   "menu.price_change",
   "menu.publish",
   "payment.mark",
+  "payment.claim",
+  "payment.verify",
+  "payment.reject",
   "payment.razorpay",
+  "subscription.reminder",
+  "subscription.extend",
+  "subscription.status_change",
   "plan.change",
   "plan.edit",
   "qr.regenerate",
@@ -53,5 +59,9 @@ const AuditLogSchema = new Schema<IAuditLog>(
 
 AuditLogSchema.index({ restaurantId: 1, createdAt: -1 });
 AuditLogSchema.index({ action: 1, createdAt: -1 });
+AuditLogSchema.index(
+  { action: 1, entityId: 1 },
+  { unique: true, partialFilterExpression: { action: "subscription.reminder", entityId: { $type: "string" } } }
+);
 
 export const AuditLog = defineModel<IAuditLog>("AuditLog", AuditLogSchema);

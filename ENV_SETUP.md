@@ -23,6 +23,16 @@ Add these in your Vercel project settings under **Settings > Environment Variabl
 - `SUPER_ADMIN_EMAIL` - Email for the platform super admin account
 - `SUPER_ADMIN_PASSWORD` - Password for the super admin account (must be at least 6 characters)
 
+## Restaurant Subscription Billing
+
+- `DINEPLUS_UPI_ID` - DinePlus platform UPI ID shown to restaurants for SaaS subscription fees (not restaurant/customer bill payments)
+- `DINEPLUS_UPI_QR_URL` - Public URL for DinePlus's subscription-payment QR image
+- `CRON_SECRET` - Bearer token used by the daily `/api/cron/subscriptions` job
+- Configure `SMTP_*` or `RESEND_API_KEY` and `EMAIL_FROM`/`SMTP_FROM` to deliver renewal reminder emails; without email or message-provider configuration, reminders are not recorded as sent.
+- Optional `SUBSCRIPTION_SMS_WEBHOOK_URL` and/or `SUBSCRIPTION_WHATSAPP_WEBHOOK_URL` - HTTPS endpoints accepting `{ "to": "phone", "text": "message" }` JSON; optional shared bearer token is `SUBSCRIPTION_MESSAGE_WEBHOOK_TOKEN`.
+
+Razorpay subscription checkout and signed webhooks are disabled unless all of the following are configured: `RAZORPAY_SUBSCRIPTIONS_ENABLED=true`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. Set the webhook URL to `/api/webhooks/razorpay/subscriptions`. Manual UPI claims are always verified by a Super Admin; they are never auto-marked paid.
+
 ## MongoDB IP Whitelist
 
 If using MongoDB Atlas, you must whitelist Vercel's IP addresses. Since Vercel uses dynamic IPs, you have two options:

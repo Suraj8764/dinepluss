@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -16,6 +16,7 @@ import {
   Menu,
   Wallet,
   MessageSquareHeart,
+  CreditCard,
 } from "lucide-react";
 import type { UserRole } from "@/data/schema";
 import { AdminSessionProvider } from "./AdminSessionContext";
@@ -37,6 +38,7 @@ interface StaffSession {
 interface AdminShellProps {
   session: StaffSession;
   children: React.ReactNode;
+  billingOnly?: boolean;
 }
 
 const NAV_ITEMS = [
@@ -63,6 +65,7 @@ const NAV_ITEMS = [
     items: [
       { href: "/admin/staff", label: "Staff & Settings", icon: Users },
       { href: "/admin/settings", label: "Settings & UPI", icon: Settings },
+      { href: "/admin/billing", label: "Billing", icon: CreditCard },
     ],
   },
 ];
@@ -73,9 +76,10 @@ interface SidebarContentProps {
   setSidebarOpen: (open: boolean) => void;
   handleLogout: () => void;
   loggingOut: boolean;
+  billingOnly: boolean;
 }
 
-function SidebarContent({ session, pathname, setSidebarOpen, handleLogout, loggingOut }: SidebarContentProps) {
+function SidebarContent({ session, pathname, setSidebarOpen, handleLogout, loggingOut, billingOnly }: SidebarContentProps) {
   function isActive(href: string, exact = false) {
     if (exact) return pathname === href;
     return pathname.startsWith(href) && href !== "/admin";
@@ -117,6 +121,7 @@ function SidebarContent({ session, pathname, setSidebarOpen, handleLogout, loggi
       <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-6">
         {NAV_ITEMS.map((group) => {
           const visibleItems = group.items.filter((item) => {
+            if (billingOnly) return ["/admin", "/admin/kitchen", "/admin/payments", "/admin/billing"].includes(item.href);
             if (session.role === "kitchen") {
               return item.href === "/admin" || item.href === "/admin/kitchen";
             }
@@ -207,11 +212,17 @@ function SidebarContent({ session, pathname, setSidebarOpen, handleLogout, loggi
   );
 }
 
-export default function AdminShell({ session, children }: AdminShellProps) {
+export default function AdminShell({ session, children, billingOnly = false }: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+
+  useEffect(() => {
+    if (billingOnly && !["/admin", "/admin/kitchen", "/admin/payments", "/admin/billing"].includes(pathname)) {
+      router.replace("/admin/billing");
+    }
+  }, [billingOnly, pathname, router]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -244,6 +255,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
           setSidebarOpen={setSidebarOpen}
           handleLogout={handleLogout}
           loggingOut={loggingOut}
+          billingOnly={billingOnly}
         />
       </div>
 
@@ -258,6 +270,7 @@ export default function AdminShell({ session, children }: AdminShellProps) {
               setSidebarOpen={setSidebarOpen}
               handleLogout={handleLogout}
               loggingOut={loggingOut}
+              billingOnly={billingOnly}
             />
           </div>
         </div>
@@ -307,6 +320,11 @@ export default function AdminShell({ session, children }: AdminShellProps) {
         </header>
 
         <main className="flex-1 overflow-y-auto print:overflow-visible">
+          {billingOnly && (
+            <div className="mx-4 mt-4 rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 lg:mx-8" role="status">
+              <strong>Subscription access is suspended.</strong> Workspace changes are disabled. Visit Billing to restore access; in-progress orders and bills can still be completed.
+            </div>
+          )}
           {children}
         </main>
       </div>

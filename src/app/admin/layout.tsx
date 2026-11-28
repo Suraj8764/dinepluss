@@ -3,6 +3,7 @@ import { getStaffSession } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import { Restaurant } from "@/models";
 import AdminShell from "@/components/admin/AdminShell";
+import { getSubscriptionStatus } from "@/server/services/billing";
 
 export default async function AdminLayout({
   children,
@@ -17,9 +18,10 @@ export default async function AdminLayout({
   await connectDB();
   const restaurant = await Restaurant.findById(session.restaurantId).select("name").lean();
   const restaurantName = (restaurant as { name?: string } | null)?.name ?? session.restaurantSlug;
+  const { status } = await getSubscriptionStatus(session.restaurantId);
 
   return (
-    <AdminShell session={{ ...session, restaurantName }}>
+    <AdminShell session={{ ...session, restaurantName }} billingOnly={status === "SUSPENDED" || status === "CANCELLED"}>
       {children}
     </AdminShell>
   );

@@ -16,8 +16,11 @@ export type BillStatus =
 export type ItemPrepStatus = "queued" | "prepping" | "plated" | "done";
 export type KitchenStation = "hot" | "cold" | "pasta" | "grill" | "bar" | "pastry";
 export type PaymentMethod = "card_terminal" | "apple_pay" | "google_pay" | "upi" | "cash" | "split";
-export type ServiceRequestType = "waiter" | "water" | "bill" | "sommelier" | "turnover_clean";
-export type SubscriptionStatus = "trialing" | "active" | "past_due" | "expired" | "cancelled";
+export type ServiceRequestType = "waiter" | "water" | "bill" | "sommelier" | "turnover_clean" | "custom";
+export type SubscriptionStatus = "TRIAL" | "ACTIVE" | "DUE_SOON" | "PAST_DUE" | "SUSPENDED" | "CANCELLED";
+export type InvoiceStatus = "pending" | "paid" | "overdue" | "cancelled";
+export type SubscriptionPaymentStatus = "pending" | "claimed" | "paid" | "rejected";
+export type SubscriptionPaymentMethod = "manual_upi" | "razorpay";
 export type InvitePurpose = "owner_activation" | "staff_invite" | "password_reset";
 export type AIScanStatus = "queued" | "processing" | "needs_review" | "completed" | "failed";
 
@@ -54,6 +57,9 @@ export const AUDIT_ACTIONS = [
   "payment.claim",
   "payment.verify",
   "payment.reject",
+  "subscription.reminder",
+  "subscription.extend",
+  "subscription.status_change",
   "bill.request",
   "bill.remind",
   "bill.cancel",
@@ -122,9 +128,9 @@ export interface OrderItem {
   itemStatus: ItemPrepStatus;
 }
 
-export interface SubscriptionPayment {
+export interface SubscriptionPaymentEntry {
   amountPaise: number;
-  method: "razorpay" | "bank_transfer" | "manual";
+  method: SubscriptionPaymentMethod;
   reference?: string;
   paidAt: Date | string;
   periodStart: Date | string;
@@ -211,6 +217,7 @@ export const restaurantSettings = defineEntity({
     enableSommelierPairings: f.bool().def(false),
     enableDietaryFilter: f.bool().def(true),
     enableWaiterBeacon: f.bool().def(true),
+    enableVoiceServiceRequests: f.bool().def(true),
     enableSplitBill: f.bool().def(false),
     enableGratuity: f.bool().def(true),
     audioChimeEnabled: f.bool().def(true),
@@ -276,17 +283,63 @@ export const subscriptions = defineEntity({
   fields: {
     restaurantId: rid().unique(),
     planId: f.id().ref("plans"),
-    status: f.str<SubscriptionStatus>(),
-    trialEndsAt: f.date().opt(),
+    status: f.str<SubscriptionStatus>().def("TRIAL"),
     currentPeriodStart: f.date(),
-    renewsAt: f.date(),
+    currentPeriodEnd: f.date(),
     graceEndsAt: f.date().opt(),
-    autoRenew: f.bool().def(true),
-    /** Price locked at assignment time so a later plan edit does not change existing MRR. */
-    pricePaise: f.int(),
-    payments: f.json<SubscriptionPayment[]>().def(() => []),
+    trialUsed: f.bool().def(false),
+    trialPass: f.bool().def(false),
+    /** Price locked at signup time so a later plan edit does not change existing MRR. */
+    priceAtSignup: f.int(),
+    payments: f.json<SubscriptionPaymentEntry[]>().def(() => []),
   },
-  indexes: [{ fields: ["planId"] }, { fields: ["status", "renewsAt"] }],
+  indexes: [{ fields: ["planId"] }, { fields: ["status", "currentPeriodEnd"] }],
+});
+
+export const invoices = defineEntity({
+  table: "invoices",
+  model: "Invoice",
+  fields: {
+    restaurantId: rid(),
+    subscriptionId: f.id().ref("subscriptions"),
+    invoiceNumber: f.str().unique(),
+    planId: f.id().ref("plans"),
+    planName: f.str(),
+    amountPaise: f.int(),
+    taxPaise: f.int(),
+    totalPaise: f.int(),
+    currency: f.str().def("INR"),
+    status: f.str<InvoiceStatus>().def("pending"),
+    dueDate: f.date(),
+    paidAt: f.date().opt(),
+    paymentId: f.id().ref("subscription_payments").opt(),
+    periodStart: f.date(),
+    periodEnd: f.date(),
+  },
+  indexes: [{ fields: ["restaurantId", "status"] }, { fields: ["dueDate", "status"] }],
+});
+
+export const subscriptionPayments = defineEntity({
+  table: "subscription_payments",
+  model: "SubscriptionPayment",
+  fields: {
+    restaurantId: rid(),
+    subscriptionId: f.id().ref("subscriptions"),
+    invoiceId: f.id().ref("invoices").opt(),
+    amountPaise: f.int(),
+    method: f.str<SubscriptionPaymentMethod>(),
+    status: f.str<SubscriptionPaymentStatus>().def("pending"),
+    reference: f.str().opt(),
+    utr: f.str().opt(),
+    screenshotUrl: f.str().opt(),
+    rejectionReason: f.str().opt(),
+    verifiedBy: f.id().ref("users").opt(),
+    verifiedAt: f.date().opt(),
+    periodStart: f.date(),
+    periodEnd: f.date(),
+    metadata: f.json<Record<string, unknown>>().opt(),
+  },
+  indexes: [{ fields: ["restaurantId", "status"] }, { fields: ["utr"] }, { fields: ["status", "createdAt"] }],
 });
 
 export const branches = defineEntity({
@@ -510,6 +563,11 @@ export const serviceRequests = defineEntity({
     status: f.str<"active" | "acknowledged" | "resolved">().def("active"),
     acknowledgedBy: f.str().opt(),
     resolvedAt: f.date().opt(),
+    source: f.str<"voice" | "tap">().def("tap"),
+    transcript: f.str().opt(),
+    language: f.str().opt(),
+    requestCount: f.int().def(1),
+    lastRequestedAt: f.date().opt(),
   },
   indexes: [{ fields: ["restaurantId", "status", "createdAt"] }],
 });
@@ -695,6 +753,8 @@ export const entities = {
   users,
   plans,
   subscriptions,
+  invoices,
+  subscriptionPayments,
   branches,
   tables,
   qrCodes,
@@ -725,6 +785,8 @@ export type RestaurantSettings = Row<typeof restaurantSettings>;
 export type User = Row<typeof users>;
 export type Plan = Row<typeof plans>;
 export type Subscription = Row<typeof subscriptions>;
+export type Invoice = Row<typeof invoices>;
+export type SubscriptionPayment = Row<typeof subscriptionPayments>;
 export type Branch = Row<typeof branches>;
 export type Table = Row<typeof tables>;
 export type QRCodeRow = Row<typeof qrCodes>;

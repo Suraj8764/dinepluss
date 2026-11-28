@@ -11,6 +11,7 @@ import {
   validateOrEnsureCustomerSession,
 } from "@/lib/table-session";
 import { placeOrderSchema } from "@/lib/validation";
+import { canRestaurantAcceptOrders } from "@/server/services/billing";
 
 export async function GET(req: NextRequest) {
   try {
@@ -59,12 +60,12 @@ export async function GET(req: NextRequest) {
       ? { tableId: table._id, createdAt: { $gt: lastResetAt } }
       : { tableId: table._id };
     const reqFilter = lastResetAt
-      ? { tableId: table._id, status: { $ne: "resolved" as const }, createdAt: { $gt: lastResetAt } }
-      : { tableId: table._id, status: { $ne: "resolved" as const } };
+      ? { tableId: table._id, createdAt: { $gt: lastResetAt } }
+      : { tableId: table._id };
 
     const [orders, serviceRequests] = await Promise.all([
       db.orders.find(orderFilter, { sort: { createdAt: -1 }, limit: 30 }),
-      db.serviceRequests.find(reqFilter, { sort: { createdAt: -1 } }),
+      db.serviceRequests.find(reqFilter, { sort: { createdAt: -1 }, limit: 30 }),
     ]);
 
     return NextResponse.json({
@@ -104,6 +105,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "Restaurant is currently paused for new orders" },
         { status: 400 }
+      );
+    }
+
+    // Check if restaurant can accept new orders (not suspended)
+    const canAccept = await canRestaurantAcceptOrders(restaurant._id);
+    if (!canAccept) {
+      return NextResponse.json(
+        { error: "Ordering is temporarily unavailable. Please contact the restaurant staff." },
+        { status: 503 }
       );
     }
 

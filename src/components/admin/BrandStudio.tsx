@@ -35,6 +35,7 @@ interface BrandSettings {
   enableTableReservation: boolean;
   enableLoyaltyPoints: boolean;
   enableSommelierCall: boolean;
+  enableVoiceServiceRequests: boolean;
   upiId?: string;
   upiAccountHolder?: string;
   upiQrImageUrl?: string;
@@ -157,6 +158,7 @@ export default function BrandStudio({
     enableTableReservation: false,
     enableLoyaltyPoints: false,
     enableSommelierCall: false,
+    enableVoiceServiceRequests: true,
     upiId: "",
     upiAccountHolder: restaurantName,
     upiQrImageUrl: "",
@@ -175,6 +177,7 @@ export default function BrandStudio({
     upiPaymentInstructions: settings?.upiPaymentInstructions ?? "",
     googlePlaceId: settings?.googlePlaceId ?? "",
     enableFeedbackFlow: settings?.enableFeedbackFlow ?? true,
+    enableVoiceServiceRequests: settings?.enableVoiceServiceRequests ?? true,
   }));
 
   const [address, setAddress] = useState(restaurantInfo?.address ?? "");
@@ -258,6 +261,7 @@ export default function BrandStudio({
           enableBillRequest: form.enableBillRequest,
           enableSpecialInstructions: form.enableSpecialInstructions,
           enableSommelierCall: form.enableSommelierCall,
+          enableVoiceServiceRequests: form.enableVoiceServiceRequests,
           upiId: cleanUpi,
           upiAccountHolder: (form.upiAccountHolder ?? "").trim(),
           upiQrImageUrl: (form.upiQrImageUrl ?? "").trim(),
@@ -951,6 +955,14 @@ export default function BrandStudio({
                 setForm((p) => ({ ...p, enableSommelierCall: v }))
               }
               label="Beverage / Sommelier Call"
+            />
+            <Toggle
+              value={form.enableVoiceServiceRequests}
+              onChange={(v) =>
+                setForm((p) => ({ ...p, enableVoiceServiceRequests: v }))
+              }
+              label="Voice Service Requests"
+              hint="Allow guests to speak requests to staff."
             />
           </div>
         </section>

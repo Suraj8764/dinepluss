@@ -5,6 +5,7 @@ import { hashPassword, requireStaffSession } from "@/lib/auth";
 import { handleApiError } from "@/lib/api-utils";
 import { User } from "@/models";
 import { passwordSchema } from "@/lib/schemas";
+import { assertPlanLimit, assertRestaurantWritable } from "@/server/services/billing";
 
 const createStaffSchema = z.object({
   name: z.string().min(2).max(80),
@@ -38,6 +39,8 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const parsed = createStaffSchema.parse(body);
+    await assertRestaurantWritable(session.restaurantId);
+    await assertPlanLimit(session.restaurantId, "staff");
 
     const existing = await User.findOne({
       email: parsed.email.toLowerCase(),

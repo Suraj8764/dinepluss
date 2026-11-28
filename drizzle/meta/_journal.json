@@ -8,6 +8,20 @@
       "when": 1795682618290,
       "tag": "0000_lovely_scorpion",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795824000000,
+      "tag": "0001_subscription_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795902536000,
+      "tag": "0002_voice_service_requests",
+      "breakpoints": true
     }
   ]
 }
