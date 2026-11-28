@@ -1,8 +1,18 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Minus, Plus, Sparkles, Wine, X, Check, UtensilsCrossed } from "lucide-react";
+import {
+  Check,
+  Clock,
+  Minus,
+  Plus,
+  Sparkles,
+  UtensilsCrossed,
+  Wine,
+  X,
+} from "lucide-react";
 import type { MenuItemDTO, RestaurantSettingsDTO } from "@/types/platform";
+import { formatMoney } from "./format";
 
 export interface CartSelection {
   groupId: string;
@@ -25,6 +35,7 @@ export interface CartItemInput {
 interface DishDetailSheetProps {
   dish: MenuItemDTO | null;
   editingEntry?: CartItemInput | null;
+  currency: string;
   currencySymbol: string;
   settings: RestaurantSettingsDTO | null;
   onClose: () => void;
@@ -58,18 +69,23 @@ function buildInitialMap(
 export function DishDetailSheet({
   dish,
   editingEntry = null,
+  currency,
   currencySymbol,
   settings,
   onClose,
   onAddToCart,
 }: DishDetailSheetProps) {
-  const activeKey = dish ? `${dish._id}::${editingEntry?.cartKey ?? "new"}` : null;
+  const activeKey = dish
+    ? `${dish._id}::${editingEntry?.cartKey ?? "new"}`
+    : null;
 
   const [quantity, setQuantity] = useState(() => editingEntry?.quantity ?? 1);
   const [selectedMap, setSelectedMap] = useState<Record<string, string[]>>(() =>
     buildInitialMap(dish, editingEntry)
   );
-  const [addPairing, setAddPairing] = useState(() => Boolean(editingEntry?.addPairing));
+  const [addPairing, setAddPairing] = useState(() =>
+    Boolean(editingEntry?.addPairing)
+  );
   const [specialInstructions, setSpecialInstructions] = useState(
     () => editingEntry?.specialInstructions ?? ""
   );
@@ -108,12 +124,19 @@ export function DishDetailSheet({
 
   if (!dish) return null;
 
-  const customDelta = selectedCustomizations.reduce((s, c) => s + c.priceDelta, 0);
+  const customDelta = selectedCustomizations.reduce(
+    (s, c) => s + c.priceDelta,
+    0
+  );
   const pairingAddon = addPairing && dish.pairingPrice ? dish.pairingPrice : 0;
   const unitTotal = dish.price + customDelta + pairingAddon;
   const lineTotal = unitTotal * quantity;
 
-  const toggleOption = (groupId: string, optionId: string, multiSelect: boolean) => {
+  const toggleOption = (
+    groupId: string,
+    optionId: string,
+    multiSelect: boolean
+  ) => {
     setSelectedMap((prev) => {
       const curr = prev[groupId] || [];
       if (!multiSelect) {
@@ -131,7 +154,9 @@ export function DishDetailSheet({
       .map((c) => `${c.groupId}:${c.optionId}`)
       .sort()
       .join("|");
-    const cartKey = `${dish._id}__${sig}__${addPairing ? "pair" : "nopair"}__${specialInstructions.trim()}`;
+    const cartKey = `${dish._id}__${sig}__${
+      addPairing ? "pair" : "nopair"
+    }__${specialInstructions.trim()}`;
     onAddToCart(
       {
         cartKey,
@@ -147,88 +172,138 @@ export function DishDetailSheet({
     onClose();
   };
 
+  const hasPhoto = Boolean(dish.imageUrl && !imgError);
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#1c1917]/55 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/55 backdrop-blur-xs animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-surface-container-lowest text-on-surface rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-outline-variant/40"
+        className="w-full max-w-md bg-surface-container-lowest text-on-surface rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-[0_8px_32px_-4px_rgba(26,23,21,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Hero Image */}
-        <div className="relative h-56 w-full shrink-0 bg-surface-container flex items-center justify-center">
-          {dish.imageUrl && !imgError ? (
-            // eslint-disable-next-line @next/next/no-img-element
+        {/* Top Media Header */}
+        {hasPhoto ? (
+          <div className="relative h-56 w-full shrink-0 bg-surface-container">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={dish.imageUrl}
               alt={dish.name}
               onError={() => setImgError(true)}
               className="w-full h-full object-cover"
             />
-          ) : (
-            <UtensilsCrossed className="w-12 h-12 text-on-surface-variant/40" />
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close dish details"
-            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-bright/90 text-on-surface flex items-center justify-center shadow-md hover:bg-surface cursor-pointer"
-          >
-            <X className="w-4 h-4" />
-          </button>
-          <div className="absolute top-3 left-3 flex items-center gap-1.5">
-            <span
-              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5 shadow-sm backdrop-blur-md ${
-                dish.isVeg
-                  ? "bg-tertiary-container/90 text-on-tertiary-container"
-                  : "bg-surface-bright/90 text-on-surface"
-              }`}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close dish details"
+              className="absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-on-surface flex items-center justify-center shadow-sm hover:bg-surface-container-lowest cursor-pointer"
             >
+              <X className="w-4 h-4" />
+            </button>
+            <div className="absolute top-3 left-3 flex items-center gap-1.5">
               <span
-                className={`w-2 h-2 rounded-full ${
-                  dish.isVeg ? "bg-tertiary" : "bg-primary-container"
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md shadow-sm font-label-sm font-semibold ${
+                  dish.isVeg
+                    ? "text-[#2e7d32] dark:text-[#51df96]"
+                    : "text-error"
                 }`}
-              />
-              {dish.isVeg ? "Vegetarian" : "Non-Veg"}
-            </span>
-            {dish.originBadge && (
-              <span className="px-2.5 py-1 rounded-full bg-surface-bright/90 text-on-surface text-[11px] font-semibold">
-                {dish.originBadge}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    dish.isVeg
+                      ? "bg-[#2e7d32] dark:bg-[#51df96]"
+                      : "bg-error"
+                  }`}
+                />
+                {dish.isVeg ? "Veg" : "Non-Veg"}
               </span>
-            )}
-          </div>
-          <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between text-white">
-            <div>
-              <h2 className="font-headline-md text-headline-md text-white leading-tight">
-                {dish.name}
-              </h2>
-              <span className="text-xs text-white/80">
-                Prep time ~{dish.prepTimeMins} mins • {dish.station.toUpperCase()} station
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-lowest/90 backdrop-blur-md shadow-sm text-on-surface-variant font-label-sm">
+                <Clock className="w-3 h-3" />
+                {dish.prepTimeMins} mins
               </span>
             </div>
-            <span className="px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label-lg text-label-lg font-bold shadow">
-              {currencySymbol}
-              {dish.price.toFixed(2)}
-            </span>
+            <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between gap-2 text-white">
+              <div className="min-w-0">
+                {dish.originBadge && (
+                  <span className="inline-block mb-1 px-2.5 py-0.5 rounded-full bg-secondary-fixed/95 text-on-secondary-fixed font-label-sm uppercase tracking-wider font-semibold">
+                    {dish.originBadge}
+                  </span>
+                )}
+                <h2 className="font-headline-md text-headline-md text-white leading-tight">
+                  {dish.name}
+                </h2>
+              </div>
+              <span className="px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-price-headline shrink-0 shadow-sm">
+                {formatMoney(currencySymbol, dish.price, currency)}
+              </span>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="p-space-md bg-surface-container-low flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-surface-container-lowest font-label-sm font-semibold ${
+                    dish.isVeg
+                      ? "text-[#2e7d32] dark:text-[#51df96]"
+                      : "text-error"
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${
+                      dish.isVeg
+                        ? "bg-[#2e7d32] dark:bg-[#51df96]"
+                        : "bg-error"
+                    }`}
+                  />
+                  {dish.isVeg ? "Veg" : "Non-Veg"}
+                </span>
+                <span className="inline-flex items-center gap-1 text-on-surface-variant font-label-sm">
+                  <Clock className="w-3 h-3" />
+                  {dish.prepTimeMins} mins
+                </span>
+              </div>
+              <h2 className="font-headline-md text-headline-md text-on-surface leading-tight">
+                {dish.name}
+              </h2>
+              <p className="font-price-headline text-primary mt-1">
+                {formatMoney(currencySymbol, dish.price, currency)}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-tertiary">
+                <UtensilsCrossed className="w-4 h-4" />
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close dish details"
+                className="w-9 h-9 rounded-full bg-surface-container text-on-surface flex items-center justify-center hover:bg-surface-container-high cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Scrollable Configuration */}
         <div className="flex-1 overflow-y-auto p-space-md flex flex-col gap-space-md">
-          <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-            {dish.description}
-          </p>
+          {dish.description && (
+            <p className="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+              {dish.description}
+            </p>
+          )}
 
           {dish.dietaryTags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {dish.dietaryTags.map((tag) => (
                 <span
                   key={tag}
-                  className="px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-semibold capitalize"
+                  className="px-2.5 py-0.5 rounded-full bg-surface-container text-tertiary font-label-sm capitalize"
                 >
-                  {tag.replace("-", " ")}
+                  {tag.replace(/-/g, " ")}
                 </span>
               ))}
             </div>
@@ -243,11 +318,11 @@ export function DishDetailSheet({
                   <span className="font-label-lg text-label-lg text-on-surface">
                     {group.name}
                   </span>
-                  <span className="text-[11px] uppercase tracking-wider font-semibold text-on-surface-variant">
+                  <span className="font-label-sm uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">
                     {group.required
                       ? "Required"
                       : group.multiSelect
-                      ? "Optional • Multi"
+                      ? "Optional · Multi"
                       : "Optional"}
                   </span>
                 </div>
@@ -273,20 +348,19 @@ export function DishDetailSheet({
                               group.multiSelect ? "rounded" : "rounded-full"
                             } ${
                               isSelected
-                                ? "border-primary-container bg-primary-container text-white"
+                                ? "border-primary-container bg-primary-container text-on-primary-container"
                                 : "border-outline"
                             }`}
                           >
                             {isSelected && <Check className="w-3 h-3" />}
                           </span>
-                          <span className="font-body-sm text-body-sm text-on-surface font-medium">
+                          <span className="font-body-md text-body-md text-on-surface font-medium">
                             {opt.label}
                           </span>
                         </div>
                         {opt.priceDelta > 0 && (
-                          <span className="font-label-md text-label-md text-primary font-semibold">
-                            +{currencySymbol}
-                            {opt.priceDelta.toFixed(2)}
+                          <span className="font-label-md text-primary font-semibold tabular-nums">
+                            +{formatMoney(currencySymbol, opt.priceDelta, currency)}
                           </span>
                         )}
                       </button>
@@ -297,7 +371,7 @@ export function DishDetailSheet({
             );
           })}
 
-          {/* Sommelier Pairing Add-on */}
+          {/* Beverage / Pairing Add-on */}
           {settings?.enableSommelierPairings !== false &&
             dish.pairingNote &&
             dish.pairingPrice && (
@@ -306,32 +380,32 @@ export function DishDetailSheet({
                 onClick={() => setAddPairing((p) => !p)}
                 className={`p-3.5 rounded-xl border flex items-center justify-between transition-all cursor-pointer ${
                   addPairing
-                    ? "bg-tertiary-container/15 border-tertiary"
+                    ? "bg-secondary-fixed/40 border-secondary"
                     : "bg-surface-container-low border-outline-variant/60"
                 }`}
               >
                 <div className="flex items-center gap-2.5 text-left">
-                  <div className="w-9 h-9 rounded-full bg-tertiary-container/20 text-tertiary flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center shrink-0">
                     <Wine className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="font-label-md text-label-md text-on-surface flex items-center gap-1">
-                      Sommelier Pairing <Sparkles className="w-3 h-3 text-primary" />
+                    <p className="font-label-md text-on-surface flex items-center gap-1">
+                      Suggested Pairing
+                      <Sparkles className="w-3 h-3 text-secondary" />
                     </p>
-                    <p className="text-xs italic text-on-surface-variant">
+                    <p className="font-body-sm italic text-on-surface-variant">
                       {dish.pairingNote}
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="font-label-md text-label-md text-tertiary font-bold">
-                    +{currencySymbol}
-                    {dish.pairingPrice.toFixed(2)}
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-label-md text-primary font-bold tabular-nums">
+                    +{formatMoney(currencySymbol, dish.pairingPrice, currency)}
                   </span>
                   <span
                     className={`w-5 h-5 rounded-full border flex items-center justify-center ${
                       addPairing
-                        ? "bg-tertiary border-tertiary text-white"
+                        ? "bg-primary-container border-primary-container text-on-primary-container"
                         : "border-outline"
                     }`}
                   >
@@ -341,39 +415,39 @@ export function DishDetailSheet({
               </button>
             )}
 
-          {/* Special Preparation Instructions */}
+          {/* Special Instructions */}
           <div className="flex flex-col gap-1.5">
-            <label className="font-label-md text-label-md text-on-surface">
-              Preparation Notes &amp; Allergies
+            <label className="font-label-md text-on-surface">
+              Special Instructions &amp; Allergies
             </label>
             <textarea
               rows={2}
               value={specialInstructions}
               onChange={(e) => setSpecialInstructions(e.target.value)}
-              placeholder="e.g., Less spicy, strictly no garlic, sauce on side..."
-              className="w-full rounded-xl bg-surface-container-low border border-outline-variant/60 px-3 py-2 text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:border-primary"
+              placeholder="Any spice preference, allergies, or preparation notes..."
+              className="w-full rounded-xl bg-surface-container-lowest border border-outline-variant/70 px-3 py-2 font-body-md text-on-surface placeholder:text-tertiary focus:outline-none focus:border-primary-container transition-colors"
             />
           </div>
         </div>
 
         {/* Sticky Bottom CTA */}
-        <div className="p-space-md bg-surface-container-low border-t border-outline-variant/50 flex items-center gap-3">
-          <div className="flex items-center gap-2 bg-surface-container-lowest border border-outline-variant rounded-full px-2 py-1.5">
+        <div className="p-space-md bg-surface-container-low flex items-center gap-3 pb-safe">
+          <div className="flex items-center gap-1.5 bg-surface-container rounded-full px-1.5 py-1">
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-              className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface cursor-pointer"
+              className="w-8 h-8 rounded-full hover:bg-surface-container-lowest flex items-center justify-center text-primary cursor-pointer"
               aria-label="Decrease quantity"
             >
               <Minus className="w-4 h-4" />
             </button>
-            <span className="w-6 text-center font-label-lg text-label-lg font-bold">
+            <span className="w-6 text-center font-label-lg font-bold tabular-nums">
               {quantity}
             </span>
             <button
               type="button"
               onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-              className="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface cursor-pointer"
+              className="w-8 h-8 rounded-full hover:bg-surface-container-lowest flex items-center justify-center text-primary cursor-pointer"
               aria-label="Increase quantity"
             >
               <Plus className="w-4 h-4" />
@@ -383,18 +457,17 @@ export function DishDetailSheet({
             type="button"
             disabled={!dish.isAvailable}
             onClick={handleConfirm}
-            className="flex-1 h-12 rounded-full bg-primary-container hover:bg-primary disabled:opacity-50 text-on-primary font-label-lg text-label-lg font-semibold flex items-center justify-between px-5 shadow-md active:scale-[0.99] transition-all cursor-pointer"
+            className="flex-1 min-h-[48px] rounded-full bg-primary-container hover:bg-primary disabled:opacity-50 text-on-primary-container font-label-lg font-semibold flex items-center justify-between px-5 shadow-sm active:scale-[0.98] transition-all cursor-pointer"
           >
             <span>
               {!dish.isAvailable
-                ? "Currently Unavailable"
+                ? "Sold Out"
                 : editingEntry
                 ? "Update Item"
-                : "Add to Cart"}
+                : "Add to Order"}
             </span>
-            <span>
-              {currencySymbol}
-              {lineTotal.toFixed(2)}
+            <span className="tabular-nums font-bold">
+              {formatMoney(currencySymbol, lineTotal, currency)}
             </span>
           </button>
         </div>

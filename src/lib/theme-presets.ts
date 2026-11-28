@@ -77,38 +77,6 @@ export function computeThemeStyleVars(
       ? darkModeOverride
       : Boolean(settings?.defaultDarkMode);
 
-  if (isDark) {
-    return {
-      "--stitch-primary": settings?.primaryColor || "#e2632b",
-      "--stitch-primary-container": "#c24b18",
-      "--stitch-surface": "#121110",
-      "--stitch-background": "#121110",
-      "--stitch-surface-bright": "#2b2723",
-      "--stitch-surface-dim": "#121110",
-      "--stitch-surface-container-lowest": "#1e1c19",
-      "--stitch-surface-container-low": "#1a1816",
-      "--stitch-surface-container": "#23201d",
-      "--stitch-surface-container-high": "#2c2824",
-      "--stitch-surface-container-highest": "#332e29",
-      "--stitch-on-surface": "#f5f0e6",
-      "--stitch-on-background": "#f5f0e6",
-      "--stitch-on-surface-variant": "#a89f91",
-      "--stitch-tertiary": "#4ade80",
-      "--stitch-tertiary-container": "#274834",
-      "--stitch-outline": "#60564d",
-      "--stitch-outline-variant": "#3d3731",
-      "--stitch-inverse-surface": "#2a2622",
-      "--stitch-inverse-on-surface": "#f5f0e6",
-    };
-  }
-
-  const cardColor =
-    settings?.cardFinish === "subtle-cream"
-      ? "#FAF7F0"
-      : settings?.cardFinish === "warm-clay"
-      ? "#F5EDE4"
-      : "#FFFFFF";
-
   const headingFont =
     settings?.fontPairing === "grotesk-inter"
       ? "var(--font-inter), sans-serif"
@@ -119,19 +87,138 @@ export function computeThemeStyleVars(
   const bodyFont =
     settings?.fontPairing === "grotesk-inter"
       ? "var(--font-inter), sans-serif"
-      : settings?.fontPairing === "cinzel-outfit"
-      ? "var(--font-outfit), sans-serif"
       : "var(--font-jakarta), sans-serif";
 
+  if (isDark) {
+    // Nocturne Reserve Dark Mode Palette
+    return {
+      "--stitch-surface": "#141312",
+      "--stitch-surface-dim": "#141312",
+      "--stitch-surface-bright": "#3b3937",
+      "--stitch-surface-container-lowest": "#0f0e0d",
+      "--stitch-surface-container-low": "#1d1b1a",
+      "--stitch-surface-container": "#211f1e",
+      "--stitch-surface-container-high": "#2b2a28",
+      "--stitch-surface-container-highest": "#363433",
+      "--stitch-surface-variant": "#363433",
+      "--stitch-background": "#141312",
+      "--stitch-on-background": "#e6e1df",
+      "--stitch-on-surface": "#e6e1df",
+      "--stitch-on-surface-variant": "#e1bfb4",
+      "--stitch-inverse-surface": "#e6e1df",
+      "--stitch-inverse-on-surface": "#32302f",
+      "--stitch-outline": "#a88a80",
+      "--stitch-outline-variant": "#594139",
+      "--stitch-surface-tint": "#ffb59b",
+      "--stitch-primary": "#ffb59b",
+      "--stitch-on-primary": "#5b1a00",
+      "--stitch-primary-container": "#c94a12",
+      "--stitch-on-primary-container": "#fffaf9",
+      "--stitch-inverse-primary": "#a93800",
+      "--stitch-primary-fixed": "#ffdbcf",
+      "--stitch-primary-fixed-dim": "#ffb59b",
+      "--stitch-on-primary-fixed": "#380d00",
+      "--stitch-on-primary-fixed-variant": "#812800",
+      "--stitch-secondary": "#f9bc60",
+      "--stitch-on-secondary": "#442b00",
+      "--stitch-secondary-container": "#8b5c00",
+      "--stitch-on-secondary-container": "#ffdfb7",
+      "--stitch-secondary-fixed": "#ffddb2",
+      "--stitch-secondary-fixed-dim": "#f9bc60",
+      "--stitch-on-secondary-fixed": "#291800",
+      "--stitch-on-secondary-fixed-variant": "#624000",
+      "--stitch-tertiary": "#a69d93",
+      "--stitch-on-tertiary": "#00391f",
+      "--stitch-tertiary-container": "#008551",
+      "--stitch-on-tertiary-container": "#f1fff2",
+      "--stitch-tertiary-fixed": "#302b27",
+      "--stitch-tertiary-fixed-dim": "#51df96",
+      "--stitch-on-tertiary-fixed": "#e6e1df",
+      "--stitch-on-tertiary-fixed-variant": "#e1bfb4",
+      "--stitch-error": "#ffb4ab",
+      "--stitch-on-error": "#690005",
+      "--stitch-error-container": "#93000a",
+      "--stitch-on-error-container": "#ffdad6",
+      "--font-heading": headingFont,
+      "--font-sans": bodyFont,
+      "--font-label": bodyFont,
+    };
+  }
+
+  const isDefaultVeloute =
+    !settings?.themePreset || settings.themePreset === "veloute-ivory";
+
+  const surfaceBase =
+    !settings?.surfaceColor ||
+    (isDefaultVeloute && settings.surfaceColor.toUpperCase() === "#FFF9ED")
+      ? "#fcf9f4"
+      : settings.surfaceColor;
+
+  const primaryContainer = settings?.primaryColor || "#c94a12";
+  const primaryBase =
+    isDefaultVeloute &&
+    (!settings?.primaryColor || settings.primaryColor.toUpperCase() === "#C24B18")
+      ? "#a43600"
+      : primaryContainer;
+
+  const cardColor =
+    settings?.cardFinish === "subtle-cream"
+      ? "#FAF7F0"
+      : settings?.cardFinish === "warm-clay"
+      ? "#F5EDE4"
+      : "#ffffff";
+
+  // Lumière Reserve Light Mode Palette
   return {
-    "--stitch-primary": settings?.primaryColor || "#a03400",
-    "--stitch-primary-container": settings?.primaryColor || "#c24b18",
-    "--stitch-surface": settings?.surfaceColor || "#fff9ed",
-    "--stitch-background": settings?.surfaceColor || "#fff9ed",
+    "--stitch-surface": surfaceBase,
+    "--stitch-surface-dim": "#dcdad5",
+    "--stitch-surface-bright": surfaceBase,
     "--stitch-surface-container-lowest": cardColor,
-    "--stitch-tertiary": settings?.botanicalColor || "#346247",
-    "--stitch-tertiary-container": settings?.botanicalColor || "#4d7b5e",
+    "--stitch-surface-container-low": "#f6f3ee",
+    "--stitch-surface-container": "#f0ede9",
+    "--stitch-surface-container-high": "#ebe8e3",
+    "--stitch-surface-container-highest": "#e5e2dd",
+    "--stitch-surface-variant": "#e5e2dd",
+    "--stitch-background": surfaceBase,
+    "--stitch-on-background": "#1c1c19",
+    "--stitch-on-surface": "#1c1c19",
+    "--stitch-on-surface-variant": "#594139",
+    "--stitch-inverse-surface": "#31302d",
+    "--stitch-inverse-on-surface": "#f3f0eb",
+    "--stitch-outline": "#8d7168",
+    "--stitch-outline-variant": "#e1bfb4",
+    "--stitch-surface-tint": "#a93800",
+    "--stitch-primary": primaryBase,
+    "--stitch-on-primary": "#ffffff",
+    "--stitch-primary-container": primaryContainer,
+    "--stitch-on-primary-container": "#fffaf9",
+    "--stitch-inverse-primary": "#ffb59b",
+    "--stitch-primary-fixed": "#ffdbcf",
+    "--stitch-primary-fixed-dim": "#ffb59b",
+    "--stitch-on-primary-fixed": "#380d00",
+    "--stitch-on-primary-fixed-variant": "#812800",
+    "--stitch-secondary": "#765a1a",
+    "--stitch-on-secondary": "#ffffff",
+    "--stitch-secondary-container": "#fed88b",
+    "--stitch-on-secondary-container": "#795d1c",
+    "--stitch-secondary-fixed": "#ffdea0",
+    "--stitch-secondary-fixed-dim": "#e7c277",
+    "--stitch-on-secondary-fixed": "#261a00",
+    "--stitch-on-secondary-fixed-variant": "#5c4301",
+    "--stitch-tertiary": "#615a54",
+    "--stitch-on-tertiary": "#ffffff",
+    "--stitch-tertiary-container": "#7a736c",
+    "--stitch-on-tertiary-container": "#fffaff",
+    "--stitch-tertiary-fixed": "#ebe1d8",
+    "--stitch-tertiary-fixed-dim": "#cfc5bc",
+    "--stitch-on-tertiary-fixed": "#1f1b15",
+    "--stitch-on-tertiary-fixed-variant": "#4c463f",
+    "--stitch-error": "#ba1a1a",
+    "--stitch-on-error": "#ffffff",
+    "--stitch-error-container": "#ffdad6",
+    "--stitch-on-error-container": "#93000a",
     "--font-heading": headingFont,
     "--font-sans": bodyFont,
+    "--font-label": bodyFont,
   };
 }

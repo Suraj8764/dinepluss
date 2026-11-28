@@ -80,16 +80,19 @@
   --font-serif: var(--font-playfair), "Playfair Display", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-heading: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
-  --font-headline-xl: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
-  --font-headline-lg: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
-  --font-headline-md: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
-  --font-headline-sm: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
-  --font-body-lg: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
-  --font-body-md: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
-  --font-body-sm: var(--font-jakarta), "Plus Jakarta Sans", sans-serif;
-  --font-label-lg: var(--font-inter), "Inter", sans-serif;
-  --font-label-md: var(--font-inter), "Inter", sans-serif;
-  --font-label-sm: var(--font-inter), "Inter", sans-serif;
+  --font-display-hero: var(--font-heading);
+  --font-display-hero-mobile: var(--font-heading);
+  --font-headline-xl: var(--font-heading);
+  --font-headline-lg: var(--font-heading);
+  --font-headline-md: var(--font-heading);
+  --font-headline-sm: var(--font-heading);
+  --font-body-lg: var(--font-sans);
+  --font-body-md: var(--font-sans);
+  --font-body-sm: var(--font-sans);
+  --font-label-lg: var(--font-label, var(--font-inter), "Inter", sans-serif);
+  --font-label-md: var(--font-label, var(--font-inter), "Inter", sans-serif);
+  --font-label-sm: var(--font-label, var(--font-inter), "Inter", sans-serif);
+  --font-price-headline: var(--font-sans);
   --font-numeral-price: var(--font-inter), "Inter", monospace;
   --font-numeral-timer: var(--font-inter), "Inter", monospace;
 
@@ -339,6 +342,93 @@
   line-height: 14px;
   letter-spacing: 0.04em;
   font-weight: 700;
+}
+
+/* Lumière Reserve Editorial Scale (Customer Mobile Menu) */
+.lumiere-editorial .text-display-hero {
+  font-family: var(--font-heading);
+  font-size: 40px;
+  line-height: 48px;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+.lumiere-editorial .text-display-hero-mobile {
+  font-family: var(--font-heading);
+  font-size: 32px;
+  line-height: 38px;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+.lumiere-editorial .text-headline-lg {
+  font-family: var(--font-heading);
+  font-size: 28px;
+  line-height: 34px;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+.lumiere-editorial .text-headline-md {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.lumiere-editorial .text-headline-sm {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.lumiere-editorial .text-body-md {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+}
+
+.lumiere-editorial .text-body-sm {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+}
+
+.lumiere-editorial .text-label-lg {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0.01em;
+  font-weight: 600;
+}
+
+.lumiere-editorial .text-label-md {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+
+.lumiere-editorial .text-label-sm {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 14px;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+}
+
+.text-price-headline {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 22px;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .text-numeral-price {

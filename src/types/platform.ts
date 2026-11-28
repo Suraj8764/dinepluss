@@ -62,6 +62,7 @@ export interface RestaurantSettingsDTO {
   enableGratuity: boolean;
   audioChimeEnabled: boolean;
   defaultDarkMode: boolean;
+  paymentMethods?: ("cash" | "upi" | "card" | "online")[];
 }
 
 export interface TableDTO {
