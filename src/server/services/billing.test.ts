@@ -47,10 +47,32 @@ test("cancelled subscriptions are never reactivated by date derivation", () => {
 
 test("renewal reminders select the 7, 3, 1, and due-day milestones exactly once per date", () => {
   for (const days of [7, 3, 1, 0]) {
-    const sub = { ...subscription(days), _id: "sub", restaurantId: "restaurant", planId: "plan", trialUsed: false, payments: [], createdAt: now, updatedAt: now };
+    const sub = {
+      ...subscription(days),
+      _id: "sub",
+      restaurantId: "restaurant",
+      planId: "plan",
+      currentPeriodStart: now,
+      priceAtSignup: 0,
+      trialUsed: false,
+      payments: [],
+      createdAt: now,
+      updatedAt: now,
+    };
     assert.equal(getSubscriptionReminderMilestone(sub, now), days);
   }
-  const pastDue = { ...subscription(-1), _id: "sub", restaurantId: "restaurant", planId: "plan", trialUsed: false, payments: [], createdAt: now, updatedAt: now };
+  const pastDue = {
+    ...subscription(-1),
+    _id: "sub",
+    restaurantId: "restaurant",
+    planId: "plan",
+    currentPeriodStart: now,
+    priceAtSignup: 0,
+    trialUsed: false,
+    payments: [],
+    createdAt: now,
+    updatedAt: now,
+  };
   assert.equal(getSubscriptionReminderMilestone(pastDue, now), null);
   assert.equal(getSubscriptionReminderMilestone({ ...pastDue, trialPass: true }, now), null);
 });
