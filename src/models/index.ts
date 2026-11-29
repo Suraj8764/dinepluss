@@ -20,6 +20,7 @@ export { CustomerSession } from "./CustomerSession";
 export { Review } from "./Review";
 export { Feedback } from "./Feedback";
 export { Notification } from "./Notification";
+export { PushSubscription } from "./PushSubscription";
 export { AuditLog } from "./AuditLog";
 export { InviteToken } from "./InviteToken";
 export { AIScanJob } from "./AIScanJob";
