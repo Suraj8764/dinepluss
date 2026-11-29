@@ -22,6 +22,8 @@ const voiceIntentSchema = z
   .object({
     transcript: z.string().min(1).max(200),
     language: z.enum(["en-IN", "hi-IN"]),
+    audioPublicId: z.string().max(300).optional(),
+    audioFormat: z.string().max(20).optional(),
   })
   .strict();
 
@@ -158,6 +160,8 @@ export async function POST(req: NextRequest) {
         source: "voice",
         transcript,
         language: parsed.language,
+        audioPublicId: parsed.audioPublicId,
+        audioFormat: parsed.audioFormat,
       });
       return NextResponse.json({
         ...created,

@@ -71,7 +71,7 @@ export interface DashboardServiceReq {
   source?: "voice" | "tap";
   transcript?: string;
   requestCount?: number;
-  status?: "active" | "acknowledged" | "resolved";
+  status?: "active" | "acknowledged" | "in_progress" | "resolved" | "rejected";
   createdAt: string;
 }
 

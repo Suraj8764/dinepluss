@@ -560,12 +560,15 @@ export const serviceRequests = defineEntity({
     guestSessionId: f.str().opt(),
     type: f.str<ServiceRequestType>(),
     note: f.str(),
-    status: f.str<"active" | "acknowledged" | "resolved">().def("active"),
+    status: f.str<"active" | "acknowledged" | "in_progress" | "resolved" | "rejected">().def("active"),
     acknowledgedBy: f.str().opt(),
     resolvedAt: f.date().opt(),
     source: f.str<"voice" | "tap">().def("tap"),
     transcript: f.str().opt(),
     language: f.str().opt(),
+    audioPublicId: f.str().opt(),
+    audioFormat: f.str().opt(),
+    adminResponse: f.str().opt(),
     requestCount: f.int().def(1),
     lastRequestedAt: f.date().opt(),
   },
@@ -661,6 +664,19 @@ export const notifications = defineEntity({
     readAt: f.date().opt(),
   },
   indexes: [{ fields: ["restaurantId", "createdAt"] }, { fields: ["restaurantId", "userId", "readAt"] }],
+});
+
+export const pushSubscriptions = defineEntity({
+  table: "push_subscriptions",
+  model: "PushSubscription",
+  fields: {
+    restaurantId: rid(),
+    userId: f.id().ref("users"),
+    endpoint: f.str(),
+    p256dh: f.str(),
+    auth: f.str(),
+  },
+  indexes: [{ fields: ["restaurantId", "userId"] }, { fields: ["endpoint"], unique: true }],
 });
 
 export const auditLogs = defineEntity({
@@ -770,6 +786,7 @@ export const entities = {
   reviews,
   feedbacks,
   notifications,
+  pushSubscriptions,
   auditLogs,
   inviteTokens,
   aiScanJobs,

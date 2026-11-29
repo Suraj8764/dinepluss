@@ -22,6 +22,7 @@ export async function PATCH(
         $set: {
           status: parsed.status,
           acknowledgedBy: session.name,
+          ...(parsed.adminResponse ? { adminResponse: parsed.adminResponse } : {}),
           ...(parsed.status === "resolved" ? { resolvedAt: new Date() } : {}),
         },
       }

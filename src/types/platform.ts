@@ -199,10 +199,13 @@ export interface ServiceRequestDTO {
   tableZone: string;
   type: "waiter" | "water" | "bill" | "sommelier" | "turnover_clean" | "custom";
   note: string;
-  status: "active" | "acknowledged" | "resolved";
+  status: "active" | "acknowledged" | "in_progress" | "resolved" | "rejected";
   source: "voice" | "tap";
   transcript?: string;
   language?: string;
+  audioPublicId?: string;
+  audioFormat?: string;
+  adminResponse?: string;
   requestCount: number;
   lastRequestedAt?: string;
   acknowledgedBy?: string;

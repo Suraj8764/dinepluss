@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -21,6 +21,7 @@ import {
 import type { UserRole } from "@/data/schema";
 import { AdminSessionProvider } from "./AdminSessionContext";
 import SupportChatWidget from "./SupportChatWidget";
+import PwaAdmin from "@/components/PwaAdmin";
 
 interface StaffSession {
   userId: string;
@@ -79,7 +80,7 @@ interface SidebarContentProps {
   billingOnly: boolean;
 }
 
-function SidebarContent({ session, pathname, setSidebarOpen, handleLogout, loggingOut, billingOnly }: SidebarContentProps) {
+const SidebarContent = memo(function SidebarContent({ session, pathname, setSidebarOpen, handleLogout, loggingOut, billingOnly }: SidebarContentProps) {
   function isActive(href: string, exact = false) {
     if (exact) return pathname === href;
     return pathname.startsWith(href) && href !== "/admin";
@@ -210,7 +211,7 @@ function SidebarContent({ session, pathname, setSidebarOpen, handleLogout, loggi
       </div>
     </aside>
   );
-}
+});
 
 export default function AdminShell({ session, children, billingOnly = false }: AdminShellProps) {
   const pathname = usePathname();
@@ -219,22 +220,29 @@ export default function AdminShell({ session, children, billingOnly = false }: A
   const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
+    if (!sidebarOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [sidebarOpen]);
+
+  useEffect(() => {
     if (billingOnly && !["/admin", "/admin/kitchen", "/admin/payments", "/admin/billing"].includes(pathname)) {
       router.replace("/admin/billing");
     }
   }, [billingOnly, pathname, router]);
 
-  async function handleLogout() {
+  const handleLogout = useCallback(async () => {
     setLoggingOut(true);
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/admin/login");
-  }
+  }, [router]);
 
-  async function handleExitImpersonation() {
+  const handleExitImpersonation = useCallback(async () => {
     await fetch("/api/super-admin/impersonate", { method: "DELETE" });
     router.push("/super-admin/restaurants");
     router.refresh();
-  }
+  }, [router]);
 
   return (
     <AdminSessionProvider
@@ -260,21 +268,45 @@ export default function AdminShell({ session, children, billingOnly = false }: A
       </div>
 
       {/* Mobile sidebar overlay */}
-      {sidebarOpen && (
-        <div className="lg:hidden fixed inset-0 z-40 flex print:hidden">
-          <div className="fixed inset-0 bg-black/40" onClick={() => setSidebarOpen(false)} />
-          <div className="relative z-50 flex">
-            <SidebarContent
-              session={session}
-              pathname={pathname}
-              setSidebarOpen={setSidebarOpen}
-              handleLogout={handleLogout}
-              loggingOut={loggingOut}
-              billingOnly={billingOnly}
-            />
-          </div>
+      <div
+        className="lg:hidden fixed inset-0 z-40 print:hidden"
+        style={{
+          pointerEvents: sidebarOpen ? "auto" : "none",
+          visibility: sidebarOpen ? "visible" : "hidden",
+          transition: sidebarOpen ? "visibility 0s" : "visibility 0s linear 220ms",
+        }}
+        aria-hidden={!sidebarOpen}
+      >
+        <button
+          type="button"
+          aria-label="Close navigation"
+          onClick={() => setSidebarOpen(false)}
+          className="absolute inset-0 border-0 bg-black/40"
+          style={{
+            opacity: sidebarOpen ? 1 : 0,
+            transition: "opacity 220ms cubic-bezier(.2,.8,.2,1)",
+            touchAction: "none",
+          }}
+        />
+        <div
+          className="mobile-admin-drawer-panel relative z-50 h-full w-[18rem] max-w-[85vw] will-change-transform"
+          style={{
+            transform: sidebarOpen ? "translate3d(0,0,0)" : "translate3d(-100%,0,0)",
+            transition: "transform 220ms cubic-bezier(.2,.8,.2,1)",
+            paddingTop: "env(safe-area-inset-top)",
+            paddingBottom: "env(safe-area-inset-bottom)",
+          }}
+        >
+          <SidebarContent
+            session={session}
+            pathname={pathname}
+            setSidebarOpen={setSidebarOpen}
+            handleLogout={handleLogout}
+            loggingOut={loggingOut}
+            billingOnly={billingOnly}
+          />
         </div>
-      )}
+      </div>
 
       {/* Main content */}
       <div className="flex flex-col flex-1 min-w-0 overflow-hidden print:overflow-visible">
@@ -317,6 +349,7 @@ export default function AdminShell({ session, children, billingOnly = false }: A
           >
             {session.restaurantName}
           </span>
+          <PwaAdmin />
         </header>
 
         <main className="flex-1 overflow-y-auto print:overflow-visible">

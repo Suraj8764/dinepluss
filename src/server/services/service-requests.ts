@@ -1,6 +1,7 @@
 import type { ServiceRequestType, TableStatus } from "@/data/schema";
 import type { TenantDb } from "@/lib/tenant-db";
 import { emitServiceRequest, emitTableUpdated } from "@/lib/realtime";
+import { sendRestaurantPush } from "@/lib/push";
 
 export interface ServiceRequestNotifier {
   requested: (
@@ -29,6 +30,8 @@ export interface CreateServiceRequestParams {
   source: "voice" | "tap";
   transcript?: string;
   language?: string;
+  audioPublicId?: string;
+  audioFormat?: string;
 }
 
 export async function createServiceRequest(
@@ -59,6 +62,8 @@ export async function createServiceRequest(
                         source: "voice",
                         ...(params.transcript ? { transcript: params.transcript } : {}),
                         ...(params.language ? { language: params.language } : {}),
+                        ...(params.audioPublicId ? { audioPublicId: params.audioPublicId } : {}),
+                        ...(params.audioFormat ? { audioFormat: params.audioFormat } : {}),
                       }
                     : {}),
                   ...(needsLegacyCount ? { requestCount: 1 } : {}),
@@ -79,6 +84,8 @@ export async function createServiceRequest(
       source: params.source,
       ...(params.transcript ? { transcript: params.transcript } : {}),
       ...(params.language ? { language: params.language } : {}),
+      ...(params.audioPublicId ? { audioPublicId: params.audioPublicId } : {}),
+      ...(params.audioFormat ? { audioFormat: params.audioFormat } : {}),
     };
     const requestUpdate = Number.isFinite(existing.requestCount)
       ? { $inc: { requestCount: 1 }, $set: requestFields }
@@ -109,6 +116,8 @@ export async function createServiceRequest(
     source: params.source,
     ...(params.transcript ? { transcript: params.transcript } : {}),
     ...(params.language ? { language: params.language } : {}),
+    ...(params.audioPublicId ? { audioPublicId: params.audioPublicId } : {}),
+    ...(params.audioFormat ? { audioFormat: params.audioFormat } : {}),
     requestCount: 1,
     lastRequestedAt: now,
   });
@@ -132,6 +141,27 @@ export async function createServiceRequest(
 
   await notifier.requested(params.restaurantId, params.tableId, serviceRequest);
   if (updatedTable) await notifier.tableUpdated(params.restaurantId, updatedTable);
+
+  const notificationDb = params.db.notifications as typeof params.db.notifications | undefined;
+  if (notificationDb) {
+    await notificationDb.create({
+      targetRoles: ["owner", "restaurant_admin", "manager", "waiter"],
+      type: "service_request",
+      title: "DinePlus — New Customer Request",
+      body: `Table ${params.tableNumber} · ${params.type.replace("_", " ")}`,
+      data: { serviceRequestId: serviceRequest._id, tableId: params.tableId, tableNumber: params.tableNumber, type: params.type },
+    });
+  }
+  const pushDb = params.db.pushSubscriptions as typeof params.db.pushSubscriptions | undefined;
+  if (pushDb) {
+    const subscriptions = await pushDb.find({});
+    await sendRestaurantPush(subscriptions.map((item) => ({ endpoint: item.endpoint, p256dh: item.p256dh, auth: item.auth })), {
+      title: "DinePlus — New Customer Request",
+      body: `Table ${params.tableNumber} needs assistance.`,
+      url: "/waiter",
+      tag: `service-request-${serviceRequest._id}`,
+    });
+  }
 
   return {
     serviceRequest,

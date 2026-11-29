@@ -100,6 +100,11 @@ export function VoiceServiceRequest({
   const transcriptRef = useRef("");
   const sendingRef = useRef(false);
   const languageFallbackRef = useRef(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mediaStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const audioPublicIdRef = useRef("");
+  const audioFormatRef = useRef("");
 
   if (!enabled) return null;
 
@@ -165,6 +170,7 @@ export function VoiceServiceRequest({
     setTranscript("");
     setStep("listening");
     setMessage("");
+    void startAudioRecording();
 
     recognition.onresult = (event) => {
       const text = Array.from(event.results)
@@ -198,6 +204,7 @@ export function VoiceServiceRequest({
     recognition.onend = () => {
       if (recognitionRef.current !== recognition) return;
       recognitionRef.current = null;
+      stopAudioRecording();
       const recognized = transcriptRef.current.trim();
       if (recognized) {
         void classify(recognized, selectedLanguage);
@@ -229,7 +236,12 @@ export function VoiceServiceRequest({
           "x-dineplus-voice-action": "send",
           "x-dineplus-confirmed-intent": intent,
         },
-        body: JSON.stringify({ transcript, language }),
+        body: JSON.stringify({
+          transcript,
+          language,
+          ...(audioPublicIdRef.current ? { audioPublicId: audioPublicIdRef.current } : {}),
+          ...(audioFormatRef.current ? { audioFormat: audioFormatRef.current } : {}),
+        }),
       });
       const data = (await response.json()) as VoiceApiResult;
       if (response.ok && data.intent === "UNKNOWN") {
@@ -270,6 +282,57 @@ export function VoiceServiceRequest({
     setEditing(false);
     setMessage("");
     setStep("idle");
+  };
+
+  const stopAudioRecording = () => {
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+  };
+
+  const uploadAudioRecording = async (blob: Blob) => {
+    if (!blob.size) return;
+    const form = new FormData();
+    form.set("audio", blob, `voice.${blob.type.includes("mp4") ? "mp4" : blob.type.includes("ogg") ? "ogg" : "webm"}`);
+    const response = await fetch("/api/service-requests/voice/audio", {
+      method: "POST",
+      headers: { "x-dineplus-table-id": tableId },
+      body: form,
+    });
+    const data = await response.json() as { publicId?: string; format?: string; error?: string };
+    if (!response.ok || !data.publicId) {
+      throw new Error(data.error || "Voice recording upload failed.");
+    }
+    audioPublicIdRef.current = data.publicId;
+    audioFormatRef.current = data.format || "webm";
+  };
+
+  const startAudioRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      mediaStreamRef.current = stream;
+      const mimeType = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"]
+        .find((candidate) => MediaRecorder.isTypeSupported(candidate));
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size) audioChunksRef.current.push(event.data);
+      };
+      recorder.onstop = () => {
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+        mediaStreamRef.current = null;
+        if (blob.size) void uploadAudioRecording(blob).catch((error) => {
+          setMessage(error instanceof Error ? error.message : "Voice recording upload failed.");
+        });
+      };
+      recorder.start(250);
+    } catch {
+      setMessage("Microphone permission was denied or recording is unavailable. Text transcription can still be sent.");
+    }
   };
 
   return (
@@ -362,7 +425,10 @@ export function VoiceServiceRequest({
           </p>
           <button
             type="button"
-            onClick={() => recognitionRef.current?.stop()}
+            onClick={() => {
+              recognitionRef.current?.stop();
+              stopAudioRecording();
+            }}
             className="mt-3 rounded-full border border-outline-variant px-4 py-2 font-label-sm"
           >
             Stop listening

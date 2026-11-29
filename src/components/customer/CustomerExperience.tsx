@@ -453,7 +453,23 @@ export function CustomerExperience({
       refreshMenu();
     };
 
-    const handleServiceUpdated = () => {
+    const handleServiceUpdated = (payload: unknown) => {
+      const request = payload as Partial<ServiceRequestDTO> | undefined;
+      if (request?._id) {
+        setServiceRequests((previous) =>
+          previous.map((item) => item._id === request._id ? { ...item, ...request } as ServiceRequestDTO : item)
+        );
+        const statusMessage = request.status === "acknowledged"
+          ? "Your request has been accepted. Our staff will assist you shortly."
+          : request.status === "in_progress"
+            ? "A staff member is attending to your request."
+            : request.status === "resolved"
+              ? "Your request is completed."
+              : request.status === "rejected"
+                ? "Your request was rejected. Please speak with staff."
+                : "";
+        if (statusMessage) showToast(request.adminResponse || statusMessage);
+      }
       refreshOrders();
       void refreshBill();
     };

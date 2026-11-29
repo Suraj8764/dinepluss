@@ -75,7 +75,8 @@ export const createServiceRequestSchema = z.object({
 });
 
 export const updateServiceRequestSchema = z.object({
-  status: z.enum(["active", "acknowledged", "resolved"]),
+  status: z.enum(["active", "acknowledged", "in_progress", "resolved", "rejected"]),
+  adminResponse: z.string().trim().min(1).max(500).optional(),
 });
 
 export const categorySchema = z.object({

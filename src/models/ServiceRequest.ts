@@ -19,9 +19,12 @@ export interface IServiceRequest extends Document {
   source: "voice" | "tap";
   transcript?: string;
   language?: string;
+  audioPublicId?: string;
+  audioFormat?: string;
+  adminResponse?: string;
   requestCount: number;
   lastRequestedAt?: Date;
-  status: "active" | "acknowledged" | "resolved";
+  status: "active" | "acknowledged" | "in_progress" | "resolved" | "rejected";
   acknowledgedBy?: string;
   resolvedAt?: Date;
   createdAt: Date;
@@ -54,11 +57,14 @@ const ServiceRequestSchema = new Schema<IServiceRequest>(
     source: { type: String, enum: ["voice", "tap"], default: "tap" },
     transcript: { type: String },
     language: { type: String },
+    audioPublicId: { type: String },
+    audioFormat: { type: String },
+    adminResponse: { type: String },
     requestCount: { type: Number, default: 1, min: 1 },
     lastRequestedAt: { type: Date },
     status: {
       type: String,
-      enum: ["active", "acknowledged", "resolved"],
+      enum: ["active", "acknowledged", "in_progress", "resolved", "rejected"],
       default: "active",
       index: true,
     },

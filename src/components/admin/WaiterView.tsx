@@ -20,7 +20,9 @@ interface ServiceReq {
   source?: "voice" | "tap";
   transcript?: string;
   requestCount?: number;
-  status?: "active" | "acknowledged";
+  status?: "active" | "acknowledged" | "in_progress" | "resolved" | "rejected";
+  audioPublicId?: string;
+  adminResponse?: string;
   createdAt: string;
 }
 
@@ -72,12 +74,16 @@ export default function WaiterView({ readyOrders: initial, serviceRequests: init
     setOrders((prev) => prev.filter((o) => o._id !== orderId));
   }, []);
 
-  const updateRequest = useCallback(async (reqId: string, status: "acknowledged" | "resolved") => {
+  const updateRequest = useCallback(async (
+    reqId: string,
+    status: "acknowledged" | "in_progress" | "resolved" | "rejected",
+    adminResponse?: string
+  ) => {
     try {
       const response = await fetch(`/api/service-requests/${reqId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, adminResponse }),
       });
       if (!response.ok) {
         setServiceError("Could not update this service request. Please try again.");
@@ -183,22 +189,35 @@ export default function WaiterView({ readyOrders: initial, serviceRequests: init
                   </div>
                 </div>
                 <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-                  {req.status !== "acknowledged" && (
+                  {req.audioPublicId && (
                     <button
-                      onClick={() => void updateRequest(req._id, "acknowledged")}
-                      className="px-3 py-1.5 rounded-xl text-xs font-semibold"
-                      style={{ background: "var(--stitch-secondary-container)", color: "var(--stitch-on-secondary-container)" }}
+                      onClick={async () => {
+                        const response = await fetch(`/api/service-requests/${req._id}/audio`, { cache: "no-store" });
+                        const data = await response.json() as { url?: string };
+                        if (response.ok && data.url) {
+                          const audio = new Audio(data.url);
+                          await audio.play().catch(() => setServiceError("Could not play this voice recording."));
+                        } else {
+                          setServiceError("Voice recording is unavailable.");
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold border"
                     >
-                      Acknowledge
+                      <Mic className="inline h-3 w-3 mr-1" /> Play voice
                     </button>
                   )}
-                  <button
-                    onClick={() => void updateRequest(req._id, "resolved")}
-                    className="px-3 py-1.5 rounded-xl text-xs font-semibold"
-                    style={{ background: "var(--stitch-primary)", color: "var(--stitch-on-primary)" }}
-                  >
-                    Done
-                  </button>
+                  {req.status === "active" && (
+                    <button onClick={() => void updateRequest(req._id, "acknowledged", "Your request has been accepted. Our staff will assist you shortly.")} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ background: "var(--stitch-secondary-container)", color: "var(--stitch-on-secondary-container)" }}>Accept</button>
+                  )}
+                  {req.status === "acknowledged" && (
+                    <button onClick={() => void updateRequest(req._id, "in_progress", "A staff member is attending to your request.")} className="px-3 py-1.5 rounded-xl text-xs font-semibold border">In progress</button>
+                  )}
+                  {req.status !== "resolved" && req.status !== "rejected" && (
+                    <button onClick={() => void updateRequest(req._id, "resolved", "Your request is completed.")} className="px-3 py-1.5 rounded-xl text-xs font-semibold" style={{ background: "var(--stitch-primary)", color: "var(--stitch-on-primary)" }}>Complete</button>
+                  )}
+                  {req.status !== "resolved" && req.status !== "rejected" && (
+                    <button onClick={() => void updateRequest(req._id, "rejected", "We could not complete this request. Please speak with staff.")} className="px-3 py-1.5 rounded-xl text-xs font-semibold border text-error">Reject</button>
+                  )}
                 </div>
               </div>
             ))}

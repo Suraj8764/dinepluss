@@ -137,6 +137,7 @@ const TENANT_ENTITIES: readonly TenantEntityName[] = [
   "reviews",
   "feedbacks",
   "notifications",
+  "pushSubscriptions",
   "auditLogs",
   "inviteTokens",
   "aiScanJobs",
