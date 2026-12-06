@@ -1,0 +1,216 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart &amp; Order Review — DinePlus</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C94A12',
+        'on-primary': '#FFFFFF',
+        'secondary': '#E08A4F',
+        'on-secondary': '#121110',
+        'pending': '#E3A02B',
+        'on-pending': '#121110',
+        'acknowledged': '#4C8DF6',
+        'on-acknowledged': '#282828',
+        'success': '#3FA46A',
+        'on-success': '#2B2B2B',
+        'error': '#D8503F',
+        'on-error': '#141414',
+        'light-background': '#FBF7F2',
+        'light-surface': '#FFFFFF',
+        'light-surface-elevated': '#F4EEE6',
+        'light-on-surface': '#2A1E14',
+        'light-on-surface-muted': '#6E5D4F',
+        'light-border': '#E8DFD5',
+        'dark-background': '#121110',
+        'dark-surface': '#1C1A18',
+        'dark-surface-elevated': '#25221F',
+        'dark-on-surface': '#F6EEE3',
+        'dark-on-surface-muted': '#B5A99B',
+        'dark-border': '#2E2A26',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'section': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '200ms',
+        'surface-enter': '280ms',
+        'surface-exit': '200ms',
+        'cart-spring': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'cart-spring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'cart-spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-background dark:bg-dark-background relative pb-32" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Task Flow Header -->
+    <header class="sticky top-0 z-30 bg-light-background/90 dark:bg-dark-background/90 backdrop-blur-md border-b border-light-border dark:border-dark-border px-page-margin py-3 flex items-center justify-between">
+      <a href="../menu/Menu.html" aria-label="Back to Menu" class="w-10 h-10 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border inline-flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:border-secondary">
+        <i data-lucide="arrow-left" class="w-5 h-5" stroke-width="1.75"></i>
+      </a>
+      <div class="text-center">
+        <h1 class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Your Order</h1>
+        <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="label-sm">Table 05 · Indoor Salon</span>
+      </div>
+      <div class="w-10 h-10 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-secondary/40 text-secondary font-body font-semibold text-body-md inline-flex items-center justify-center">
+        <span data-design-text-token="body-md" class="text-body-md">AK</span>
+      </div>
+    </header>
+
+    <main class="px-page-margin pt-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Item List with Steppers -->
+      <section class="flex flex-col gap-3">
+        <div class="flex items-baseline justify-between">
+          <h2 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">2 Dishes Selected</h2>
+          <a href="../menu/Menu.html" class="font-body font-medium text-body-md text-secondary hover:underline" data-design-text-token="body-md">Add more</a>
+        </div>
+
+        <!-- Item 1 -->
+        <article class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md flex items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5">
+            <span class="w-3.5 h-3.5 rounded-sm border border-success flex items-center justify-center shrink-0 mt-1" aria-label="Vegetarian">
+              <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            </span>
+            <div class="flex flex-col gap-1">
+              <h3 class="font-body font-semibold text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Charred Avocado &amp; Yuzu</h3>
+              <span class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-md">Extra yuzu dressing</span>
+              <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums mt-1" data-design-text-token="title-lg">₹344</span>
+            </div>
+          </div>
+          <div class="min-h-touch-min px-1.5 rounded-lg bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border flex items-center gap-2 shrink-0">
+            <button type="button" aria-label="Decrease quantity" class="w-9 h-9 inline-flex items-center justify-center text-light-on-surface dark:text-dark-on-surface">
+              <i data-lucide="minus" class="w-4 h-4" stroke-width="1.75"></i>
+            </button>
+            <span class="font-body font-semibold text-body-md tabular-nums w-4 text-center" data-design-text-token="body-md">1</span>
+            <button type="button" aria-label="Increase quantity" class="w-9 h-9 inline-flex items-center justify-center text-light-on-surface dark:text-dark-on-surface">
+              <i data-lucide="plus" class="w-4 h-4" stroke-width="1.75"></i>
+            </button>
+          </div>
+        </article>
+
+        <!-- Item 2 -->
+        <article class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md flex items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5">
+            <span class="w-3.5 h-3.5 rounded-sm border border-success flex items-center justify-center shrink-0 mt-1" aria-label="Vegetarian">
+              <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            </span>
+            <div class="flex flex-col gap-1">
+              <h3 class="font-body font-semibold text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Truffle Mushroom Tartlet</h3>
+              <span class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="body-md">Standard preparation</span>
+              <span class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums mt-1" data-design-text-token="title-lg">₹344</span>
+            </div>
+          </div>
+          <div class="min-h-touch-min px-1.5 rounded-lg bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border flex items-center gap-2 shrink-0">
+            <button type="button" aria-label="Decrease quantity" class="w-9 h-9 inline-flex items-center justify-center text-light-on-surface dark:text-dark-on-surface">
+              <i data-lucide="minus" class="w-4 h-4" stroke-width="1.75"></i>
+            </button>
+            <span class="font-body font-semibold text-body-md tabular-nums w-4 text-center" data-design-text-token="body-md">1</span>
+            <button type="button" aria-label="Increase quantity" class="w-9 h-9 inline-flex items-center justify-center text-light-on-surface dark:text-dark-on-surface">
+              <i data-lucide="plus" class="w-4 h-4" stroke-width="1.75"></i>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- Special Instructions -->
+      <!-- COMPONENT: input-field-icon -->
+      <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-2">
+        <span data-design-text-token="body-md" class="font-medium text-light-on-surface dark:text-dark-on-surface">Special instructions for the kitchen</span>
+        <div class="relative flex items-center">
+          <span aria-hidden="true" class="absolute left-4 text-light-on-surface-muted dark:text-dark-on-surface-muted pointer-events-none">
+            <i data-lucide="message-square" class="w-4 h-4" stroke-width="1.75"></i>
+          </span>
+          <input type="text" value="Serve both starters together, please." placeholder="Allergies, spice level, or pacing..." class="min-h-touch-min w-full rounded-lg bg-light-surface dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border pl-11 pr-4 py-3 text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted dark:placeholder:text-dark-on-surface-muted font-body text-body-md focus:border-secondary focus:ring-1 focus:ring-secondary focus:outline-none">
+        </div>
+      </label>
+
+      <!-- Price Breakdown -->
+      <section class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md flex flex-col gap-3">
+        <h2 class="font-body font-semibold text-title-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-lg">Order Summary</h2>
+        <div class="flex items-center justify-between text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          <span data-design-text-token="body-md">Subtotal</span>
+          <span class="tabular-nums" data-design-text-token="body-md">₹688</span>
+        </div>
+        <div class="flex items-center justify-between text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">
+          <span data-design-text-token="body-md">GST (5%)</span>
+          <span class="tabular-nums" data-design-text-token="body-md">₹34</span>
+        </div>
+        <div class="border-t border-light-border dark:border-dark-border pt-3 flex items-baseline justify-between">
+          <span class="font-body font-semibold text-body-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="body-lg">Total</span>
+          <span class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="headline-lg">₹722</span>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Primary Place Order CTA -->
+    <div class="fixed bottom-0 inset-x-0 z-30 bg-light-background/95 dark:bg-dark-background/95 backdrop-blur-md border-t border-light-border dark:border-dark-border p-page-margin max-w-[390px] mx-auto">
+      <!-- COMPONENT: button-primary -->
+      <a href="../kitchen-live/KitchenLive.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-touch-min w-full px-gutter-lg py-3.5 rounded-lg bg-primary text-on-primary font-body font-semibold text-body-lg transition-transform duration-state-change ease-state-change active:scale-[0.98] hover:brightness-110 inline-flex items-center justify-center gap-2 shadow-lg">
+        <span data-design-text-token="body-lg">Place order · ₹722</span>
+        <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.75"></i>
+      </a>
+    </div>
+
+  </div>
+
+
+</body></html>

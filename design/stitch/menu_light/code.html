@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Menu (Light) — DinePlus</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C94A12',
+        'on-primary': '#FFFFFF',
+        'secondary': '#E08A4F',
+        'on-secondary': '#121110',
+        'pending': '#E3A02B',
+        'on-pending': '#121110',
+        'acknowledged': '#4C8DF6',
+        'on-acknowledged': '#282828',
+        'success': '#3FA46A',
+        'on-success': '#2B2B2B',
+        'error': '#D8503F',
+        'on-error': '#141414',
+        'light-background': '#FBF7F2',
+        'light-surface': '#FFFFFF',
+        'light-surface-elevated': '#F4EEE6',
+        'light-on-surface': '#2A1E14',
+        'light-on-surface-muted': '#6E5D4F',
+        'light-border': '#E8DFD5',
+        'dark-background': '#121110',
+        'dark-surface': '#1C1A18',
+        'dark-surface-elevated': '#25221F',
+        'dark-on-surface': '#F6EEE3',
+        'dark-on-surface-muted': '#B5A99B',
+        'dark-border': '#2E2A26',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'section': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '200ms',
+        'surface-enter': '280ms',
+        'surface-exit': '200ms',
+        'cart-spring': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'cart-spring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'cart-spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-primary/20">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-background dark:bg-dark-background relative pb-40" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Sticky Compact Header (Shared Shell) -->
+    <header class="sticky top-0 z-30 bg-light-background/90 dark:bg-dark-background/90 backdrop-blur-md border-b border-light-border dark:border-dark-border px-page-margin py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-secondary/40 flex items-center justify-center shrink-0">
+          <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">O</span>
+        </div>
+        <div class="min-w-0">
+          <div class="font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface leading-tight truncate" data-design-text-token="title-lg">Osteria Noor</div>
+          <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="label-sm">Table 05 · Indoor Salon</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <a href="../service/Service.html" aria-label="Call staff" class="w-10 h-10 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border inline-flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:border-secondary transition-colors duration-state-change">
+          <i data-lucide="bell" class="w-4 h-4" stroke-width="1.75"></i>
+        </a>
+        <button type="button" onclick="document.documentElement.classList.toggle(&#39;dark&#39;)" aria-label="Toggle theme" class="w-10 h-10 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border inline-flex items-center justify-center text-light-on-surface dark:text-dark-on-surface hover:border-secondary transition-colors duration-state-change">
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block" stroke-width="1.75"></i>
+          <i data-lucide="moon" class="w-4 h-4 block dark:hidden" stroke-width="1.75"></i>
+        </button>
+        <div data-component-id="avatar-initials-light" data-component-type="avatar" data-component-variant="initials" role="img" aria-label="Guest avatar AK" class="w-10 h-10 rounded-full bg-light-surface-elevated border border-secondary/40 text-light-on-surface font-body font-semibold text-body-md inline-flex items-center justify-center shrink-0">
+          <span data-design-text-token="body-md" class="text-body-md">AK</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="px-page-margin pt-gutter-md flex flex-col gap-gutter-lg">
+
+      <!-- Restaurant Hero Card -->
+      <section class="rounded-xl bg-gradient-to-br from-light-surface to-light-surface-elevated dark:from-dark-surface-elevated dark:to-dark-surface border border-light-border dark:border-dark-border p-page-margin flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-1">
+          <h1 class="font-display text-display-lg text-light-on-surface dark:text-dark-on-surface text-balance" data-design-text-token="display-lg">Osteria Noor</h1>
+          <p class="font-body text-body-md text-light-on-surface-muted font-medium" data-design-text-token="body-md">Modern Indian &amp; Wood-Fired Coastal</p>
+          <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted mt-1" data-design-text-token="body-md">14 Lavelle Road, Bengaluru · +91 80 4123 8890</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <a href="../service/Service.html" data-component-id="chip-with-icon-light" data-component-type="chip" data-component-variant="with-icon" class="min-h-touch-min px-3.5 py-2 rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface font-body font-medium text-body-md inline-flex items-center gap-1.5 hover:border-secondary">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-primary" stroke-width="1.75" aria-hidden="true"></i>
+            <span data-design-text-token="body-md">Call Waiter</span>
+          </a>
+          <button type="button" data-component-id="chip-with-icon-light" data-component-type="chip" data-component-variant="with-icon" class="min-h-touch-min px-3.5 py-2 rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface font-body font-medium text-body-md inline-flex items-center gap-1.5 hover:border-secondary">
+            <i data-lucide="droplets" class="w-4 h-4 text-primary" stroke-width="1.75" aria-hidden="true"></i>
+            <span data-design-text-token="body-md">Table Water</span>
+          </button>
+          <a href="../bill-payment-light/BillPaymentLight.html" data-component-id="chip-with-icon-light" data-component-type="chip" data-component-variant="with-icon" class="min-h-touch-min px-3.5 py-2 rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface font-body font-medium text-body-md inline-flex items-center gap-1.5 hover:border-secondary">
+            <i data-lucide="receipt" class="w-4 h-4 text-primary" stroke-width="1.75" aria-hidden="true"></i>
+            <span data-design-text-token="body-md">Request Bill</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Search Bar with Mic -->
+      <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="min-h-touch-min flex items-center gap-2 rounded-lg bg-light-surface dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border px-gutter-md focus-within:border-secondary">
+        <i data-lucide="search" class="w-4 h-4 text-light-on-surface-muted dark:text-dark-on-surface-muted shrink-0" stroke-width="1.75" aria-hidden="true"></i>
+        <input type="search" aria-label="Search dishes or ingredients" placeholder="Search dishes, ingredients..." class="w-full bg-transparent border-0 text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-muted font-body text-body-md focus:ring-0 py-3 px-1">
+        <a href="../voice-request/VoiceRequest.html" aria-label="Speak to search or call staff" class="w-9 h-9 rounded-full bg-primary/10 text-primary inline-flex items-center justify-center shrink-0">
+          <i data-lucide="mic" class="w-4 h-4" stroke-width="1.75"></i>
+        </a>
+      </form>
+
+      <!-- Category & Dietary Filters -->
+      <section class="flex flex-col gap-3">
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <button type="button" class="min-h-touch-min px-gutter-md py-2 rounded-md bg-primary text-on-primary font-body font-semibold text-body-md shrink-0">Small Plates</button>
+          <button type="button" class="min-h-touch-min px-gutter-md py-2 rounded-md bg-light-surface border border-light-border text-light-on-surface font-body font-medium text-body-md shrink-0">Wood-Fired</button>
+          <button type="button" class="min-h-touch-min px-gutter-md py-2 rounded-md bg-light-surface border border-light-border text-light-on-surface font-body font-medium text-body-md shrink-0">Mains</button>
+          <button type="button" class="min-h-touch-min px-gutter-md py-2 rounded-md bg-light-surface border border-light-border text-light-on-surface font-body font-medium text-body-md shrink-0">Desserts</button>
+        </div>
+      </section>
+
+      <!-- Menu Section: Small Plates -->
+      <section class="flex flex-col gap-gutter-md">
+        <div class="flex items-baseline justify-between">
+          <h2 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">Small Plates</h2>
+          <span class="font-label text-label-sm text-light-on-surface-muted" data-design-text-token="label-sm">4 dishes</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-gutter-md">
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border overflow-hidden flex flex-col">
+            <div class="aspect-[4/3] w-full overflow-hidden bg-light-surface-elevated">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBva9njZ8KulrTuTbHhZKfUNrmrrKdJEOhzaiSHaWLBkMmYn2SXs0NOQAi1hj9Zn2FR1yM4q5cj02QIdDSDaI39hIS_yCnbMspa6v73HIkHPGiW0R-KflbU-6DQst1fJZOom0udfgAQn_tanWOA_l1jdgJSzjXVjverRRVwKCkkGZv6skCqqDMgNiMPoWFXuHC2uxtYjOIZmaLLv8E1zMCRc5iO2EsRP0Xo3y2H_dBBA95HHJLOd5moVDA" alt="Truffle Mushroom Tartlet" class="w-full h-full object-cover">
+            </div>
+            <div class="p-gutter-md flex flex-col gap-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-sm border border-success flex items-center justify-center shrink-0" aria-label="Vegetarian">
+                  <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                </span>
+                <h3 data-design-text-token="title-lg" class="font-body font-semibold text-title-lg text-light-on-surface dark:text-dark-on-surface">Truffle Mushroom Tartlet</h3>
+              </div>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">Wild chanterelles, aged gruyere, thyme pastry shell.</p>
+              <footer class="pt-2 flex items-center justify-between">
+                <div class="flex items-baseline gap-2.5">
+                  <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">₹540</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-muted">12 min</span>
+                </div>
+                <button type="button" aria-label="Add Truffle Mushroom Tartlet" class="w-touch-min h-touch-min rounded-lg bg-primary text-on-primary inline-flex items-center justify-center">
+                  <i data-lucide="plus" class="w-5 h-5" stroke-width="1.75"></i>
+                </button>
+              </footer>
+            </div>
+          </article>
+
+          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border overflow-hidden flex flex-col">
+            <div class="aspect-[4/3] w-full overflow-hidden bg-light-surface-elevated">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrB_aFncnmB6xDGBiPMu7QYN9fU5bOm4sjM1a1iy2CLmePNiVyUvKpzO1bU4f0OEd1lqgCeznw3BLyycKJ3LYZO1Kdu7NG9LEE8AThUsQDbRPpNB1PAL7LR2tbx2NwKATkgHKGb7zhBGmKYqsUCn3ERsnf87n3OrkLb3VI8zwYXsSgFBsgRdw5weNt7or3oRJ1ibt5b5XskSZidDnUUTP0EusAWR6fKeHoklf1kFYWYX_Faru-CzX8CNjEXfLdC-8A" alt="Heirloom Burrata and Fig" class="w-full h-full object-cover">
+            </div>
+            <div class="p-gutter-md flex flex-col gap-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-3.5 h-3.5 rounded-sm border border-success flex items-center justify-center shrink-0" aria-label="Vegetarian">
+                  <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+                </span>
+                <h3 data-design-text-token="title-lg" class="font-body font-semibold text-title-lg text-light-on-surface dark:text-dark-on-surface">Heirloom Burrata &amp; Fig</h3>
+              </div>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">Creamy burrata, charred heirloom tomatoes, basil oil, sourdough.</p>
+              <footer class="pt-2 flex items-center justify-between">
+                <div class="flex items-baseline gap-2.5">
+                  <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums">₹480</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-muted">8 min</span>
+                </div>
+                <button type="button" aria-label="Add Heirloom Burrata &amp; Fig" class="w-touch-min h-touch-min rounded-lg bg-primary text-on-primary inline-flex items-center justify-center">
+                  <i data-lucide="plus" class="w-5 h-5" stroke-width="1.75"></i>
+                </button>
+              </footer>
+            </div>
+          </article>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Floating 72px Mic Button -->
+    <div class="fixed bottom-36 right-5 z-40 max-w-[390px]">
+      <a href="../voice-request/VoiceRequest.html" aria-label="Bol ke bulao / Speak to call staff" class="w-[72px] h-[72px] rounded-full bg-primary text-on-primary shadow-[0_8px_28px_rgba(201,74,18,0.35)] border border-secondary/40 flex flex-col items-center justify-center gap-0.5">
+        <i data-lucide="mic" class="w-6 h-6" stroke-width="1.75"></i>
+        <span class="font-label text-label-sm leading-none">Speak</span>
+      </a>
+    </div>
+
+    <!-- Sticky View Order Bar -->
+    <div class="fixed bottom-20 inset-x-0 z-30 px-page-margin max-w-[390px] mx-auto">
+      <a href="../cart/CartReview.html" class="min-h-touch-min w-full rounded-lg bg-primary text-on-primary px-gutter-md py-3 flex items-center justify-between shadow-xl">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shopping-bag" class="w-4 h-4" stroke-width="1.75"></i>
+          <span class="font-body font-semibold text-body-md tabular-nums">View order · 2 items</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="font-headline text-title-lg tabular-nums">₹688</span>
+          <i data-lucide="arrow-right" class="w-4 h-4" stroke-width="1.75"></i>
+        </div>
+      </a>
+    </div>
+
+    <!-- Floating Glass-Style Bottom Tab Bar (Shared Shell) -->
+    <div class="fixed bottom-3 inset-x-0 z-30 px-page-margin max-w-[390px] mx-auto">
+      <nav data-component-id="tabs-with-icon-light" data-component-type="tabs" data-component-variant="with-icon" aria-label="Primary navigation" class="rounded-full bg-light-surface/90 dark:bg-dark-surface-elevated/90 backdrop-blur-md border border-light-border dark:border-dark-border p-1.5 flex items-center justify-between shadow-xl">
+        <a href="../menu-light/MenuLight.html" aria-current="page" class="min-h-touch-min px-3.5 py-2 rounded-full bg-primary text-on-primary inline-flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-4 h-4" stroke-width="2"></i>
+          <span data-design-text-token="label-sm" class="text-label-sm font-semibold">Menu</span>
+        </a>
+        <a href="../kitchen-live-light/KitchenLiveLight.html" class="min-h-touch-min px-3 py-2 rounded-full text-light-on-surface-muted inline-flex items-center gap-1.5">
+          <i data-lucide="flame" class="w-4 h-4" stroke-width="1.75"></i>
+          <span data-design-text-token="label-sm" class="text-label-sm">Kitchen</span>
+          <span class="w-2 h-2 rounded-full bg-pending animate-pulse" aria-label="Live order"></span>
+        </a>
+        <a href="../cellar/Cellar.html" class="min-h-touch-min px-3 py-2 rounded-full text-light-on-surface-muted inline-flex items-center gap-1.5">
+          <i data-lucide="wine" class="w-4 h-4" stroke-width="1.75"></i>
+          <span data-design-text-token="label-sm" class="text-label-sm">Cellar</span>
+        </a>
+        <a href="../service/Service.html" class="min-h-touch-min px-3 py-2 rounded-full text-light-on-surface-muted inline-flex items-center gap-1.5">
+          <i data-lucide="bell-ring" class="w-4 h-4" stroke-width="1.75"></i>
+          <span data-design-text-token="label-sm" class="text-label-sm">Service</span>
+        </a>
+      </nav>
+    </div>
+
+  </div>
+
+
+</body></html>

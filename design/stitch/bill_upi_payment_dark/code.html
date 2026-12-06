@@ -1,0 +1,231 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bill &amp; UPI Payment — DinePlus</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C94A12',
+        'on-primary': '#FFFFFF',
+        'secondary': '#E08A4F',
+        'on-secondary': '#121110',
+        'pending': '#E3A02B',
+        'on-pending': '#121110',
+        'acknowledged': '#4C8DF6',
+        'on-acknowledged': '#282828',
+        'success': '#3FA46A',
+        'on-success': '#2B2B2B',
+        'error': '#D8503F',
+        'on-error': '#141414',
+        'light-background': '#FBF7F2',
+        'light-surface': '#FFFFFF',
+        'light-surface-elevated': '#F4EEE6',
+        'light-on-surface': '#2A1E14',
+        'light-on-surface-muted': '#6E5D4F',
+        'light-border': '#E8DFD5',
+        'dark-background': '#121110',
+        'dark-surface': '#1C1A18',
+        'dark-surface-elevated': '#25221F',
+        'dark-on-surface': '#F6EEE3',
+        'dark-on-surface-muted': '#B5A99B',
+        'dark-border': '#2E2A26',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'section': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '200ms',
+        'surface-enter': '280ms',
+        'surface-exit': '200ms',
+        'cart-spring': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'cart-spring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'cart-spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-background dark:bg-dark-background relative pb-32" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Contextual Header -->
+    <header class="sticky top-0 z-30 bg-light-background/90 dark:bg-dark-background/90 backdrop-blur-md border-b border-light-border dark:border-dark-border px-page-margin py-3 flex items-center justify-between">
+      <a href="../service/Service.html" aria-label="Back to Service" class="w-10 h-10 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border inline-flex items-center justify-center">
+        <i data-lucide="arrow-left" class="w-5 h-5" stroke-width="1.75"></i>
+      </a>
+      <div class="text-center">
+        <h1 class="font-headline text-title-lg" data-design-text-token="title-lg">Table 05 Bill</h1>
+        <span class="font-mono text-mono-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="mono-sm">INV-2026-084</span>
+      </div>
+      <button type="button" onclick="document.documentElement.classList.toggle(&#39;dark&#39;)" aria-label="Toggle theme" class="w-10 h-10 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border inline-flex items-center justify-center">
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block" stroke-width="1.75"></i>
+        <i data-lucide="moon" class="w-4 h-4 block dark:hidden" stroke-width="1.75"></i>
+      </button>
+    </header>
+
+    <main class="px-page-margin pt-gutter-lg flex flex-col gap-gutter-lg">
+
+      <!-- Total Payable Hero -->
+      <section class="rounded-xl bg-gradient-to-br from-light-surface to-light-surface-elevated dark:from-dark-surface-elevated dark:to-dark-surface border border-light-border dark:border-dark-border p-page-margin flex items-center justify-between">
+        <div>
+          <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">Total payable</span>
+          <div class="font-display text-display-lg text-light-on-surface dark:text-dark-on-surface tabular-nums mt-0.5" data-design-text-token="display-lg">₹2,562</div>
+        </div>
+        <!-- 3:00 Countdown Ring -->
+        <div class="flex items-center gap-2 px-3 py-2 rounded-full bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border">
+          <svg viewBox="0 0 24 24" class="w-5 h-5 text-secondary -rotate-90" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity="0.2" stroke-width="2.5"></circle>
+            <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="56.5" stroke-dashoffset="10" stroke-linecap="round"></circle>
+          </svg>
+          <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface tabular-nums" data-design-text-token="mono-sm">02:48</span>
+        </div>
+      </section>
+
+      <!-- UPI QR Tile (min 240px white tile) -->
+      <section class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-page-margin flex flex-col items-center gap-4">
+        <div class="w-[248px] h-[248px] rounded-xl bg-light-surface p-4 border border-light-border flex items-center justify-center shadow-sm">
+          <!-- Crisp Vector QR Matrix -->
+          <svg viewBox="0 0 120 120" class="w-full h-full text-light-on-surface" role="img" aria-label="UPI QR Code for Osteria Noor">
+            <rect x="6" y="6" width="32" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="6"></rect>
+            <rect x="16" y="16" width="12" height="12" rx="2" fill="currentColor"></rect>
+            <rect x="82" y="6" width="32" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="6"></rect>
+            <rect x="92" y="16" width="12" height="12" rx="2" fill="currentColor"></rect>
+            <rect x="6" y="82" width="32" height="32" rx="4" fill="none" stroke="currentColor" stroke-width="6"></rect>
+            <rect x="16" y="92" width="12" height="12" rx="2" fill="currentColor"></rect>
+            <path d="M48 10h8v8h-8zM64 10h10v8H64zM48 26h16v8H48zM10 48h8v16h-8zM26 56h16v8H26zM52 48h16v16H52zM76 48h12v8H76zM96 48h16v12H96zM48 72h8v16h-8zM64 72h16v8H64zM88 68h8v16h-8zM104 72h8v20h-8zM48 96h16v16H48zM72 92h12v10H72zM92 98h20v14H92z" fill="currentColor"></path>
+          </svg>
+        </div>
+
+        <div class="w-full flex items-center justify-between gap-2 rounded-lg bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border px-gutter-md py-2.5">
+          <div class="min-w-0">
+            <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted block" data-design-text-token="label-sm">Merchant UPI ID</span>
+            <span class="font-mono text-mono-sm text-light-on-surface dark:text-dark-on-surface truncate block" data-design-text-token="mono-sm">osterianoor.dine@okaxis</span>
+          </div>
+          <button type="button" onclick="this.textContent=&#39;Copied&#39;" class="min-h-touch-min px-3 rounded-md bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border font-body font-medium text-body-md text-secondary shrink-0">Copy</button>
+        </div>
+      </section>
+
+      <!-- Payment Status Switcher (Demo all payment states) -->
+      <section class="flex flex-col gap-2">
+        <span class="font-label text-label-sm text-light-on-surface-muted dark:text-dark-on-surface-muted" data-design-text-token="label-sm">Payment state preview</span>
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <button type="button" onclick="setPayState(&#39;default&#39;)" class="px-3 py-1.5 rounded-md bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border font-label text-label-sm shrink-0">Ready</button>
+          <button type="button" onclick="setPayState(&#39;waiting&#39;)" class="px-3 py-1.5 rounded-md bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border font-label text-label-sm shrink-0">Waiting</button>
+          <button type="button" onclick="setPayState(&#39;rejected&#39;)" class="px-3 py-1.5 rounded-md bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border font-label text-label-sm shrink-0">Rejected</button>
+          <button type="button" onclick="setPayState(&#39;expired&#39;)" class="px-3 py-1.5 rounded-md bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border font-label text-label-sm shrink-0">Expired</button>
+        </div>
+        <div id="pay-state-banner" class="hidden rounded-xl p-gutter-md border"></div>
+      </section>
+
+      <!-- Itemized Bill -->
+      <section class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-md flex flex-col gap-3">
+        <h2 class="font-body font-semibold text-title-lg" data-design-text-token="title-lg">Itemized Bill</h2>
+        <div class="flex justify-between text-body-md"><span class="text-light-on-surface-muted dark:text-dark-on-surface-muted">1× Truffle Mushroom Tartlet</span><span class="tabular-nums">₹540</span></div>
+        <div class="flex justify-between text-body-md"><span class="text-light-on-surface-muted dark:text-dark-on-surface-muted">1× Wood-Fired Lamb Chops</span><span class="tabular-nums">₹890</span></div>
+        <div class="flex justify-between text-body-md"><span class="text-light-on-surface-muted dark:text-dark-on-surface-muted">1× Domaine Drouhin Pinot Noir (Glass)</span><span class="tabular-nums">₹950</span></div>
+        <div class="border-t border-light-border dark:border-dark-border pt-2.5 flex justify-between text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted"><span>GST &amp; Service (5%)</span><span class="tabular-nums">₹182</span></div>
+        <div class="flex justify-between items-baseline pt-1"><span class="font-semibold text-body-lg">Total payable</span><span class="font-headline text-headline-lg tabular-nums">₹2,562</span></div>
+      </section>
+
+    </main>
+
+    <!-- Primary CTA -->
+    <div class="fixed bottom-0 inset-x-0 z-30 bg-light-background/95 dark:bg-dark-background/95 backdrop-blur-md border-t border-light-border dark:border-dark-border p-page-margin max-w-[390px] mx-auto">
+      <button type="button" onclick="document.getElementById(&#39;paid-sheet&#39;).classList.remove(&#39;hidden&#39;); document.getElementById(&#39;paid-sheet&#39;).classList.add(&#39;flex&#39;);" class="min-h-touch-min w-full px-gutter-lg py-3.5 rounded-lg bg-primary text-on-primary font-body font-semibold text-body-lg shadow-lg">
+        <span data-design-text-token="body-lg">I Have Paid · ₹2,562</span>
+      </button>
+    </div>
+
+    <!-- "I Have Paid" Bottom Sheet -->
+    <div id="paid-sheet" class="fixed inset-0 z-50 hidden items-end justify-center bg-dark-background/75 backdrop-blur-sm max-w-[390px] mx-auto">
+      <div class="w-full rounded-t-xl bg-light-surface dark:bg-dark-surface border-t border-light-border dark:border-dark-border p-page-margin pb-8 flex flex-col gap-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-headline text-headline-lg" data-design-text-token="headline-lg">Confirm UPI Payment</h3>
+          <button type="button" onclick="document.getElementById(&#39;paid-sheet&#39;).classList.add(&#39;hidden&#39;)" aria-label="Close" class="w-10 h-10 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated inline-flex items-center justify-center">
+            <i data-lucide="x" class="w-5 h-5" stroke-width="1.75"></i>
+          </button>
+        </div>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-body font-medium text-body-md" data-design-text-token="body-md">12-digit UTR / Reference ID</span>
+          <input type="text" placeholder="e.g. 432819045612" class="min-h-touch-min w-full rounded-lg bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border px-gutter-md py-3 font-mono text-body-md">
+        </label>
+        <button type="button" class="min-h-touch-min w-full rounded-lg bg-light-surface-elevated dark:bg-dark-surface-elevated border border-dashed border-light-border dark:border-dark-border px-gutter-md py-3 font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted inline-flex items-center justify-center gap-2">
+          <i data-lucide="image-plus" class="w-4 h-4 text-secondary" stroke-width="1.75"></i>
+          <span>Attach payment screenshot (optional)</span>
+        </button>
+        <a href="../feedback/Feedback.html" class="min-h-touch-min w-full rounded-lg bg-primary text-on-primary font-body font-semibold text-body-lg inline-flex items-center justify-center">Submit &amp; Verify</a>
+      </div>
+    </div>
+
+  </div>
+  <script>
+    function setPayState(state) {
+      const b = document.getElementById('pay-state-banner');
+      if (state === 'default') { b.className = 'hidden'; b.innerHTML = ''; return; }
+      if (state === 'waiting') {
+        b.className = 'rounded-xl p-gutter-md border bg-acknowledged/10 border-acknowledged/30 text-light-on-surface dark:text-dark-on-surface flex items-start gap-3';
+        b.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-acknowledged animate-pulse mt-1.5 shrink-0"></span><div><div class="font-semibold text-body-md">Waiting for confirmation</div><div class="text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">Our cashier is verifying your ₹2,562 UPI transfer.</div></div>';
+      } else if (state === 'rejected') {
+        b.className = 'rounded-xl p-gutter-md border bg-error/10 border-error/30 text-light-on-surface dark:text-dark-on-surface flex items-start gap-3';
+        b.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-error mt-1.5 shrink-0"></span><div><div class="font-semibold text-body-md text-error">Payment not matched</div><div class="text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">UTR 432819045610 did not match ₹2,562. Please check and retry.</div></div>';
+      } else if (state === 'expired') {
+        b.className = 'rounded-xl p-gutter-md border bg-pending/10 border-pending/30 text-light-on-surface dark:text-dark-on-surface flex items-start gap-3';
+        b.innerHTML = '<span class="w-2.5 h-2.5 rounded-full bg-pending mt-1.5 shrink-0"></span><div><div class="font-semibold text-body-md text-pending">Payment Pending - Please ask your waiter</div><div class="text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted">The 3:00 verification window elapsed. Your server can confirm at the table.</div></div>';
+      }
+    }
+  </script>
+
+
+</body></html>

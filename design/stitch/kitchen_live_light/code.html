@@ -1,0 +1,212 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kitchen Live (Light) — DinePlus</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C94A12',
+        'on-primary': '#FFFFFF',
+        'secondary': '#E08A4F',
+        'on-secondary': '#121110',
+        'pending': '#E3A02B',
+        'on-pending': '#121110',
+        'acknowledged': '#4C8DF6',
+        'on-acknowledged': '#282828',
+        'success': '#3FA46A',
+        'on-success': '#2B2B2B',
+        'error': '#D8503F',
+        'on-error': '#141414',
+        'light-background': '#FBF7F2',
+        'light-surface': '#FFFFFF',
+        'light-surface-elevated': '#F4EEE6',
+        'light-on-surface': '#2A1E14',
+        'light-on-surface-muted': '#6E5D4F',
+        'light-border': '#E8DFD5',
+        'dark-background': '#121110',
+        'dark-surface': '#1C1A18',
+        'dark-surface-elevated': '#25221F',
+        'dark-on-surface': '#F6EEE3',
+        'dark-on-surface-muted': '#B5A99B',
+        'dark-border': '#2E2A26',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'section': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '200ms',
+        'surface-enter': '280ms',
+        'surface-exit': '200ms',
+        'cart-spring': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'cart-spring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'cart-spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-background dark:bg-dark-background relative pb-32" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Sticky Compact Header (Shared Shell) -->
+    <header class="sticky top-0 z-30 bg-light-background/90 dark:bg-dark-background/90 backdrop-blur-md border-b border-light-border dark:border-dark-border px-page-margin py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-full bg-light-surface-elevated border border-secondary/40 flex items-center justify-center shrink-0">
+          <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">O</span>
+        </div>
+        <div class="min-w-0">
+          <div class="font-headline text-title-lg text-light-on-surface leading-tight truncate" data-design-text-token="title-lg">Osteria Noor</div>
+          <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-light-surface-elevated border border-light-border mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            <span class="font-label text-label-sm text-light-on-surface-muted" data-design-text-token="label-sm">Table 05 · Indoor Salon</span>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <a href="../service/Service.html" aria-label="Call staff" class="w-10 h-10 rounded-full bg-light-surface-elevated border border-light-border inline-flex items-center justify-center text-light-on-surface">
+          <i data-lucide="bell" class="w-4 h-4" stroke-width="1.75"></i>
+        </a>
+        <button type="button" onclick="document.documentElement.classList.toggle(&#39;dark&#39;)" aria-label="Toggle theme" class="w-10 h-10 rounded-full bg-light-surface-elevated border border-light-border inline-flex items-center justify-center text-light-on-surface">
+          <i data-lucide="moon" class="w-4 h-4" stroke-width="1.75"></i>
+        </button>
+        <div data-component-id="avatar-initials-light" data-component-type="avatar" data-component-variant="initials" role="img" aria-label="Guest avatar AK" class="w-10 h-10 rounded-full bg-light-surface-elevated border border-secondary/40 text-light-on-surface font-body font-semibold text-body-md inline-flex items-center justify-center shrink-0">
+          <span data-design-text-token="body-md" class="text-body-md">AK</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="px-page-margin pt-gutter-lg flex flex-col gap-gutter-lg">
+
+      <h1 class="font-headline text-display-lg text-light-on-surface" data-design-text-token="display-lg">Kitchen Live</h1>
+
+      <!-- Order Summary Card -->
+      <article class="rounded-xl bg-gradient-to-br from-light-surface to-light-surface-elevated border border-light-border p-page-margin flex flex-col gap-3">
+        <header class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-mono-sm text-primary uppercase tracking-wider" data-design-text-token="mono-sm">#DP-408</span>
+            <span class="w-2 h-2 rounded-full bg-pending animate-pulse" aria-hidden="true"></span>
+          </div>
+          <span class="px-2.5 py-1 rounded-md bg-pending/15 text-on-pending text-label-sm font-semibold inline-flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-pending animate-pulse"></span>
+            <span data-design-text-token="label-sm" class="text-label-sm">Preparing</span>
+          </span>
+        </header>
+        <div class="flex items-baseline justify-between">
+          <span class="font-body text-body-md text-light-on-surface-muted" data-design-text-token="body-md">Placed 8:14 PM · Est. 8:32 PM</span>
+          <span class="font-headline text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">₹1,612</span>
+        </div>
+      </article>
+
+      <!-- Vertical Stepper -->
+      <section class="rounded-xl bg-light-surface border border-light-border p-page-margin flex flex-col gap-4">
+        <h2 class="font-body font-semibold text-title-lg text-light-on-surface" data-design-text-token="title-lg">Order Progress</h2>
+        <ol class="flex flex-col gap-4 relative pl-2">
+          <li class="flex items-start gap-3.5">
+            <div class="w-6 h-6 rounded-full bg-success/20 text-success flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="check" class="w-3.5 h-3.5" stroke-width="2"></i></div>
+            <div class="flex-1 flex items-center justify-between"><span class="font-body font-medium text-body-md">Sent to kitchen</span><span class="font-mono text-mono-sm text-light-on-surface-muted tabular-nums">8:14 PM</span></div>
+          </li>
+          <li class="flex items-start gap-3.5">
+            <div class="w-6 h-6 rounded-full bg-acknowledged/20 text-acknowledged flex items-center justify-center shrink-0 mt-0.5"><i data-lucide="check" class="w-3.5 h-3.5" stroke-width="2"></i></div>
+            <div class="flex-1 flex items-center justify-between"><span class="font-body font-medium text-body-md">Accepted by Chef</span><span class="font-mono text-mono-sm text-light-on-surface-muted tabular-nums">8:15 PM</span></div>
+          </li>
+          <li class="flex items-start gap-3.5">
+            <div class="w-6 h-6 rounded-full bg-pending/20 text-pending ring-4 ring-pending/15 flex items-center justify-center shrink-0 mt-0.5"><span class="w-2.5 h-2.5 rounded-full bg-pending animate-pulse"></span></div>
+            <div class="flex-1 flex flex-col gap-0.5">
+              <div class="flex items-center justify-between"><span class="font-body font-semibold text-body-md text-light-on-surface">Preparing</span><span class="font-mono text-mono-sm text-primary tabular-nums">~12 min left</span></div>
+              <p class="font-body text-body-md text-light-on-surface-muted">Your dishes are on the wood-fired hearth.</p>
+            </div>
+          </li>
+          <li class="flex items-start gap-3.5">
+            <div class="w-6 h-6 rounded-full border border-light-border flex items-center justify-center shrink-0 mt-0.5"><span class="w-2 h-2 rounded-full bg-light-on-surface-muted"></span></div>
+            <span class="font-body text-body-md text-light-on-surface-muted">Ready at pass</span>
+          </li>
+          <li class="flex items-start gap-3.5">
+            <div class="w-6 h-6 rounded-full border border-light-border flex items-center justify-center shrink-0 mt-0.5"><span class="w-2 h-2 rounded-full bg-light-on-surface-muted"></span></div>
+            <span class="font-body text-body-md text-light-on-surface-muted">Served to Table 05</span>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Item Tracking -->
+      <section class="flex flex-col gap-3">
+        <h2 class="font-headline text-headline-lg text-light-on-surface">Dish Status</h2>
+        <article class="rounded-xl bg-light-surface border border-light-border p-gutter-md flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-body font-semibold text-body-lg">1× Truffle Mushroom Tartlet</h3>
+            <span class="px-2.5 py-1 rounded-md bg-success/15 text-on-success text-label-sm font-medium">Plating</span>
+          </div>
+          <div class="flex items-center justify-between text-label-sm text-light-on-surface-muted">
+            <span>Garde Manger Station</span><span class="tabular-nums">85%</span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-light-surface-elevated overflow-hidden"><div class="h-full w-4/5 rounded-full bg-success"></div></div>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Floating Glass-Style Bottom Tab Bar (Shared Shell) -->
+    <div class="fixed bottom-3 inset-x-0 z-30 px-page-margin max-w-[390px] mx-auto">
+      <nav data-component-id="tabs-with-icon-light" data-component-type="tabs" data-component-variant="with-icon" aria-label="Primary navigation" class="rounded-full bg-light-surface/90 backdrop-blur-md border border-light-border p-1.5 flex items-center justify-between shadow-xl">
+        <a href="../menu-light/MenuLight.html" class="min-h-touch-min px-3 py-2 rounded-full text-light-on-surface-muted inline-flex items-center gap-1.5"><i data-lucide="book-open" class="w-4 h-4" stroke-width="1.75"></i><span data-design-text-token="label-sm" class="text-label-sm">Menu</span></a>
+        <a href="../kitchen-live-light/KitchenLiveLight.html" aria-current="page" class="min-h-touch-min px-3.5 py-2 rounded-full bg-primary text-on-primary inline-flex items-center gap-1.5"><i data-lucide="flame" class="w-4 h-4" stroke-width="2"></i><span data-design-text-token="label-sm" class="text-label-sm font-semibold">Kitchen</span><span class="w-2 h-2 rounded-full bg-pending animate-pulse"></span></a>
+        <a href="../cellar/Cellar.html" class="min-h-touch-min px-3 py-2 rounded-full text-light-on-surface-muted inline-flex items-center gap-1.5"><i data-lucide="wine" class="w-4 h-4" stroke-width="1.75"></i><span data-design-text-token="label-sm" class="text-label-sm">Cellar</span></a>
+        <a href="../service/Service.html" class="min-h-touch-min px-3 py-2 rounded-full text-light-on-surface-muted inline-flex items-center gap-1.5"><i data-lucide="bell-ring" class="w-4 h-4" stroke-width="1.75"></i><span data-design-text-token="label-sm" class="text-label-sm">Service</span></a>
+      </nav>
+    </div>
+
+  </div>
+
+
+</body></html>

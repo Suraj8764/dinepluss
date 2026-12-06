@@ -4,8 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* Core Velouté Stitch Color Palette */
-  --color-primary: var(--stitch-primary);
+  /* Core Admin & Shared Stitch Tokens (preserved for Admin / Super-Admin compatibility) */
   --color-on-primary: var(--stitch-on-primary);
   --color-primary-container: var(--stitch-primary-container);
   --color-on-primary-container: var(--stitch-on-primary-container);
@@ -15,7 +14,6 @@
   --color-on-primary-fixed-variant: var(--stitch-on-primary-fixed-variant);
   --color-inverse-primary: var(--stitch-inverse-primary);
 
-  --color-secondary: var(--stitch-secondary);
   --color-on-secondary: var(--stitch-on-secondary);
   --color-secondary-container: var(--stitch-secondary-container);
   --color-on-secondary-container: var(--stitch-on-secondary-container);
@@ -48,8 +46,7 @@
   --color-inverse-surface: var(--stitch-inverse-surface);
   --color-inverse-on-surface: var(--stitch-inverse-on-surface);
 
-  --color-background: var(--stitch-background);
-  --color-on-background: var(--stitch-on-background);
+  --color-on-background: var(--foreground);
   --color-outline: var(--stitch-outline);
   --color-outline-variant: var(--stitch-outline-variant);
 
@@ -58,43 +55,61 @@
   --color-error-container: var(--stitch-error-container);
   --color-on-error-container: var(--stitch-on-error-container);
 
-  /* shadcn compatibility mappings */
-  --color-foreground: var(--stitch-on-surface);
-  --color-card: var(--stitch-surface-container-lowest);
-  --color-card-foreground: var(--stitch-on-surface);
-  --color-popover: var(--stitch-surface-container-lowest);
-  --color-popover-foreground: var(--stitch-on-surface);
-  --color-primary-foreground: var(--stitch-on-primary);
-  --color-secondary-foreground: var(--stitch-on-secondary);
-  --color-muted: var(--stitch-surface-container);
-  --color-muted-foreground: var(--stitch-on-surface-variant);
-  --color-accent: var(--stitch-surface-container-high);
-  --color-accent-foreground: var(--stitch-on-surface);
-  --color-destructive: var(--stitch-error);
-  --color-border: var(--stitch-outline-variant);
-  --color-input: var(--stitch-surface-container-high);
-  --color-ring: var(--stitch-primary);
+  /* Canonical shadcn/ui & Candlelit Hospitality Semantic Tokens */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Extra Candlelit Hospitality Semantic Tokens */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-copper: var(--copper);
+  --color-copper-foreground: var(--copper-foreground);
+  --color-copper-highlight: var(--copper-highlight);
 
   /* Typography */
   --font-sans: var(--font-jakarta), "Plus Jakarta Sans", "Noto Sans Oriya", "Kohinoor Devanagari", "Noto Sans Devanagari", "Kannada Sangam MN", "Noto Sans Kannada", "Kohinoor Telugu", "Noto Sans Telugu", system-ui, sans-serif;
-  --font-serif: var(--font-playfair), "Playfair Display", serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", "Noto Sans Oriya", "Kohinoor Devanagari", "Noto Sans Devanagari", "Kannada Sangam MN", "Noto Sans Kannada", "Kohinoor Telugu", "Noto Sans Telugu", system-ui, sans-serif;
-  --font-display-hero: var(--font-heading);
-  --font-display-hero-mobile: var(--font-heading);
-  --font-headline-xl: var(--font-heading);
-  --font-headline-lg: var(--font-heading);
-  --font-headline-md: var(--font-heading);
-  --font-headline-sm: var(--font-heading);
+  --font-serif: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-display: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-headline: var(--font-playfair), "Playfair Display", Georgia, serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-heading: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-display-hero: var(--font-serif);
+  --font-display-hero-mobile: var(--font-serif);
+  --font-headline-xl: var(--font-serif);
+  --font-headline-lg: var(--font-serif);
+  --font-headline-md: var(--font-serif);
+  --font-headline-sm: var(--font-sans);
   --font-body-lg: var(--font-sans);
   --font-body-md: var(--font-sans);
   --font-body-sm: var(--font-sans);
-  --font-label-lg: var(--font-label, var(--font-inter), "Inter", sans-serif);
-  --font-label-md: var(--font-label, var(--font-inter), "Inter", sans-serif);
-  --font-label-sm: var(--font-label, var(--font-inter), "Inter", sans-serif);
-  --font-price-headline: var(--font-sans);
-  --font-numeral-price: var(--font-inter), "Inter", monospace;
-  --font-numeral-timer: var(--font-inter), "Inter", monospace;
+  --font-label-lg: var(--font-sans);
+  --font-label-md: var(--font-sans);
+  --font-label-sm: var(--font-sans);
+  --font-price-headline: var(--font-serif);
+  --font-numeral-price: var(--font-serif);
+  --font-numeral-timer: var(--font-mono);
 
   /* Stitch Spacing Scale */
   --spacing-space-xs: 0.25rem;
@@ -103,21 +118,46 @@
   --spacing-space-lg: 1.5rem;
   --spacing-space-xl: 2.5rem;
   --spacing-gutter: 1rem;
+  --spacing-gutter-xs: 0.25rem;
+  --spacing-gutter-sm: 0.5rem;
+  --spacing-gutter-md: 1rem;
+  --spacing-gutter-lg: 1.5rem;
+  --spacing-gutter-xl: 2rem;
+  --spacing-page-margin: 1.25rem;
+  --spacing-section: 2rem;
+  --spacing-touch-min: 3rem;
   --spacing-gutter-tablet: 1.5rem;
   --spacing-gutter-desktop: 2rem;
   --spacing-margin: 1rem;
   --spacing-margin-tablet: 2rem;
   --spacing-margin-desktop: 3rem;
 
-  /* Radii */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.5rem;
+  /* Stitch Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-full: 9999px;
 
-  /* Operational status colours (DESIGN.md) */
+  /* Shadows */
+  --shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.02);
+  --shadow-card-hover: 0 10px 15px -3px rgba(15, 23, 42, 0.06), 0 4px 6px -4px rgba(15, 23, 42, 0.03);
+  --shadow-overlay: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.06);
+  --shadow-floating: var(--floating-shadow);
+  --shadow-mic: var(--mic-glow-shadow);
+
+  /* Motion Tokens */
+  --transition-duration-state-change: 200ms;
+  --transition-duration-surface-enter: 280ms;
+  --transition-duration-surface-exit: 200ms;
+  --transition-duration-cart-spring: 300ms;
+  --ease-surface-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-surface-exit: cubic-bezier(0.3, 0, 1, 1);
+  --ease-cart-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Operational status colours (Admin compatibility) */
   --color-status-ready: #10b981;
   --color-status-ready-text: #047857;
   --color-status-cooking: #f59e0b;
@@ -126,14 +166,52 @@
   --color-status-alert-text: #b91c1c;
   --color-status-bill: #3b82f6;
   --color-status-idle: #94a3b8;
-
-  --shadow-card: 0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.02);
-  --shadow-card-hover: 0 10px 15px -3px rgba(15, 23, 42, 0.06), 0 4px 6px -4px rgba(15, 23, 42, 0.03);
-  --shadow-overlay: 0 20px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.06);
 }
 
+/* ============================================================================
+   LIGHT MODE — Candlelit Hospitality Sunlit Linen (:root)
+   Admin & Super-Admin inline tokens (--stitch-*) stay fixed for Admin parity
+   ============================================================================ */
 :root {
-  --radius: 0.5rem;
+  --radius: 0.75rem;
+
+  /* Stitch Candlelit Light Mode Tokens */
+  --background: #FBF7F2;
+  --foreground: #2A1E14;
+  --card: #FFFFFF;
+  --card-foreground: #2A1E14;
+  --popover: #FFFFFF;
+  --popover-foreground: #2A1E14;
+  --surface-elevated: #F4EEE6;
+  --primary: #C94A12;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F4EEE6;
+  --secondary-foreground: #2A1E14;
+  --muted: #F4EEE6;
+  --muted-foreground: #6E5D4F;
+  --accent: #F4EEE6;
+  --accent-foreground: #2A1E14;
+  --destructive: #C83728;
+  --destructive-foreground: #FFFFFF;
+  --border: #E8DFD5;
+  --input: #E8DFD5;
+  --ring: #C94A12;
+
+  /* Semantic Status & Copper Tokens (WCAG AA on Light Linen) */
+  --success: #3FA46A;
+  --success-foreground: #1E5D3A;
+  --warning: #E3A02B;
+  --warning-foreground: #7A4F04;
+  --info: #4C8DF6;
+  --info-foreground: #1D4ED8;
+  --copper: #A8511C;
+  --copper-foreground: #FFFFFF;
+  --copper-highlight: #E08A4F;
+
+  --floating-shadow: 0 12px 32px rgba(42, 30, 20, 0.08);
+  --mic-glow-shadow: 0 8px 28px rgba(201, 74, 18, 0.35);
+
+  /* Admin & Super-Admin Legacy Tokens (untouched) */
   --stitch-surface: #f8f9ff;
   --stitch-surface-dim: #cbdbf5;
   --stitch-surface-bright: #f8f9ff;
@@ -188,62 +266,133 @@
   --stitch-on-error-container: #93000a;
 }
 
+/* ============================================================================
+   DARK MODE — Candlelit Hospitality Dark Wood & Burnt Orange (.dark)
+   Default theme for customer dining routes (/r/*, /t/*)
+   ============================================================================ */
 .dark {
+  --background: #121110;
+  --foreground: #F6EEE3;
+  --card: #1C1A18;
+  --card-foreground: #F6EEE3;
+  --popover: #25221F;
+  --popover-foreground: #F6EEE3;
+  --surface-elevated: #25221F;
+  --primary: #C94A12;
+  --primary-foreground: #FFFFFF;
+  --secondary: #25221F;
+  --secondary-foreground: #F6EEE3;
+  --muted: #25221F;
+  --muted-foreground: #B5A99B;
+  --accent: #25221F;
+  --accent-foreground: #F6EEE3;
+  --destructive: #D8503F;
+  --destructive-foreground: #FFFFFF;
+  --border: #2E2A26;
+  --input: #2E2A26;
+  --ring: #E08A4F;
+
+  --success: #3FA46A;
+  --success-foreground: #6EE7A0;
+  --warning: #E3A02B;
+  --warning-foreground: #F4BE5E;
+  --info: #4C8DF6;
+  --info-foreground: #7DB0FF;
+  --copper: #E08A4F;
+  --copper-foreground: #121110;
+  --copper-highlight: #E08A4F;
+
+  --floating-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --mic-glow-shadow: 0 0 28px rgba(201, 74, 18, 0.45);
+
   --stitch-surface: #121110;
   --stitch-surface-dim: #121110;
-  --stitch-surface-bright: #2b2723;
-  --stitch-surface-container-lowest: #171614;
-  --stitch-surface-container-low: #1a1816;
-  --stitch-surface-container: #23201d;
-  --stitch-surface-container-high: #2c2824;
-  --stitch-surface-container-highest: #332e29;
-  --stitch-surface-variant: #2b2723;
-  --stitch-surface-tint: #e2632b;
-  --stitch-on-surface: #f5f0e6;
-  --stitch-on-surface-variant: #a89f91;
-  --stitch-inverse-surface: #f5f0e6;
+  --stitch-surface-bright: #25221F;
+  --stitch-surface-container-lowest: #1C1A18;
+  --stitch-surface-container-low: #1C1A18;
+  --stitch-surface-container: #25221F;
+  --stitch-surface-container-high: #25221F;
+  --stitch-surface-container-highest: #2E2A26;
+  --stitch-surface-variant: #25221F;
+  --stitch-surface-tint: #C94A12;
+  --stitch-on-surface: #F6EEE3;
+  --stitch-on-surface-variant: #B5A99B;
+  --stitch-inverse-surface: #F6EEE3;
   --stitch-inverse-on-surface: #121110;
-
   --stitch-background: #121110;
-  --stitch-on-background: #f5f0e6;
-  --stitch-outline: #60564d;
-  --stitch-outline-variant: #3d3731;
-
-  --stitch-primary: #e2632b;
-  --stitch-on-primary: #ffffff;
-  --stitch-primary-container: #c24b18;
-  --stitch-on-primary-container: #fff5f2;
-  --stitch-primary-fixed: #ffdbcf;
-  --stitch-primary-fixed-dim: #ffb59b;
-  --stitch-on-primary-fixed: #380d00;
-  --stitch-on-primary-fixed-variant: #812900;
-  --stitch-inverse-primary: #a03400;
-
-  --stitch-secondary: #a89f91;
-  --stitch-on-secondary: #ffffff;
-  --stitch-secondary-container: #2d2926;
-  --stitch-on-secondary-container: #cdc5c3;
-  --stitch-secondary-fixed: #e9e1df;
-  --stitch-secondary-fixed-dim: #cdc5c3;
-  --stitch-on-secondary-fixed: #1e1b1a;
-  --stitch-on-secondary-fixed-variant: #4b4644;
-
-  --stitch-tertiary: #4ade80;
-  --stitch-on-tertiary: #ffffff;
-  --stitch-tertiary-container: #274834;
-  --stitch-on-tertiary-container: #bceecb;
-  --stitch-tertiary-fixed: #bceecb;
-  --stitch-tertiary-fixed-dim: #a0d2b0;
-  --stitch-on-tertiary-fixed: #002110;
-  --stitch-on-tertiary-fixed-variant: #214f36;
-
-  --stitch-error: #f87171;
-  --stitch-on-error: #ffffff;
-  --stitch-error-container: #561a1a;
-  --stitch-on-error-container: #ffdad6;
+  --stitch-on-background: #F6EEE3;
+  --stitch-outline: #6E5D4F;
+  --stitch-outline-variant: #2E2A26;
+  --stitch-primary: #C94A12;
+  --stitch-on-primary: #FFFFFF;
+  --stitch-primary-container: #C94A12;
+  --stitch-on-primary-container: #FFFFFF;
+  --stitch-secondary: #E08A4F;
+  --stitch-on-secondary: #121110;
+  --stitch-error: #D8503F;
+  --stitch-on-error: #FFFFFF;
 }
 
-/* Exact Stitch Typography Utility Classes */
+/* ============================================================================
+   Stitch Candlelit Hospitality Type Scale Utilities
+   ============================================================================ */
+.text-dp-display {
+  font-family: var(--font-serif);
+  font-size: clamp(1.625rem, 1.45rem + 0.6vw, 1.875rem);
+  line-height: 1.21;
+  letter-spacing: -0.3px;
+  font-weight: 600;
+}
+
+.text-dp-headline {
+  font-family: var(--font-serif);
+  font-size: clamp(1.25rem, 1.15rem + 0.4vw, 1.375rem);
+  line-height: 1.27;
+  letter-spacing: -0.2px;
+  font-weight: 600;
+}
+
+.text-dp-title {
+  font-family: var(--font-sans);
+  font-size: 1.125rem;
+  line-height: 1.33;
+  letter-spacing: -0.1px;
+  font-weight: 600;
+}
+
+.text-dp-body-lg {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.5;
+  letter-spacing: 0px;
+  font-weight: 400;
+}
+
+.text-dp-body {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.43;
+  letter-spacing: 0px;
+  font-weight: 400;
+}
+
+.text-dp-label {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  line-height: 1.33;
+  letter-spacing: 0.2px;
+  font-weight: 500;
+}
+
+.text-dp-mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.33;
+  letter-spacing: 0.3px;
+  font-weight: 500;
+}
+
+/* Legacy Stitch Utility Classes (preserved for Admin / Super-Admin) */
 .text-display-lg {
   font-family: var(--font-heading);
   font-size: 48px;
@@ -321,7 +470,7 @@
 }
 
 .text-label-lg {
-  font-family: var(--font-label-lg);
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 20px;
   letter-spacing: 0.01em;
@@ -329,7 +478,7 @@
 }
 
 .text-label-md {
-  font-family: var(--font-label-md);
+  font-family: var(--font-sans);
   font-size: 12px;
   line-height: 16px;
   letter-spacing: 0.02em;
@@ -337,118 +486,11 @@
 }
 
 .text-label-sm {
-  font-family: var(--font-label-sm);
+  font-family: var(--font-sans);
   font-size: 11px;
   line-height: 14px;
   letter-spacing: 0.04em;
   font-weight: 700;
-}
-
-/* Lumière Reserve Editorial Scale (Customer Mobile Menu) */
-.lumiere-editorial .text-display-hero {
-  font-family: var(--font-heading);
-  font-size: 40px;
-  line-height: 48px;
-  letter-spacing: -0.02em;
-  font-weight: 600;
-}
-
-.lumiere-editorial .text-display-hero-mobile {
-  font-family: var(--font-heading);
-  font-size: 32px;
-  line-height: 38px;
-  letter-spacing: -0.01em;
-  font-weight: 600;
-}
-
-.lumiere-editorial .text-headline-lg {
-  font-family: var(--font-heading);
-  font-size: 28px;
-  line-height: 34px;
-  letter-spacing: -0.01em;
-  font-weight: 600;
-}
-
-.lumiere-editorial .text-headline-md {
-  font-family: var(--font-heading);
-  font-size: 22px;
-  line-height: 28px;
-  font-weight: 600;
-}
-
-.lumiere-editorial .text-headline-sm {
-  font-family: var(--font-heading);
-  font-size: 18px;
-  line-height: 24px;
-  font-weight: 600;
-}
-
-.lumiere-editorial .text-body-md {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 400;
-}
-
-.lumiere-editorial .text-body-sm {
-  font-family: var(--font-sans);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
-}
-
-.lumiere-editorial .text-label-lg {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 18px;
-  letter-spacing: 0.01em;
-  font-weight: 600;
-}
-
-.lumiere-editorial .text-label-md {
-  font-family: var(--font-sans);
-  font-size: 12px;
-  line-height: 16px;
-  letter-spacing: 0.02em;
-  font-weight: 600;
-}
-
-.lumiere-editorial .text-label-sm {
-  font-family: var(--font-sans);
-  font-size: 10px;
-  line-height: 14px;
-  letter-spacing: 0.06em;
-  font-weight: 700;
-}
-
-.text-price-headline {
-  font-family: var(--font-sans);
-  font-size: 18px;
-  line-height: 22px;
-  letter-spacing: -0.01em;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
-}
-
-.text-numeral-price {
-  font-family: var(--font-numeral-price);
-  font-size: 16px;
-  line-height: 24px;
-  letter-spacing: -0.01em;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
-}
-
-.text-numeral-timer {
-  font-family: var(--font-numeral-timer);
-  font-size: 13px;
-  line-height: 16px;
-  letter-spacing: 0.02em;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
 }
 
 @layer base {
@@ -460,9 +502,13 @@
     color: var(--stitch-on-surface);
     font-family: var(--font-sans);
   }
+  html.dark body,
+  html[data-customer-theme] body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
   * {
-    border-color: var(--stitch-outline-variant);
-    outline-color: oklch(from var(--stitch-primary) l c h / 50%);
+    border-color: var(--border);
   }
 }
 
@@ -482,13 +528,21 @@
 }
 
 @media (min-width: 1024px) {
-  .pb-safe { padding-bottom: 0; }
-  .pt-safe { padding-top: 0; }
+  .pb-safe {
+    padding-bottom: 0;
+  }
+  .pt-safe {
+    padding-top: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mobile-admin-drawer-panel,
-  .mobile-admin-drawer-overlay {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

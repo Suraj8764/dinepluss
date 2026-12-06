@@ -26,6 +26,10 @@ export default function SuperAdminShell({
 	const [unreadSupport, setUnreadSupport] = useState(0);
 
 	useEffect(() => {
+		document.documentElement.classList.remove("dark");
+	}, []);
+
+	useEffect(() => {
 		let active = true;
 		const loadUnread = async () => {
 			try {

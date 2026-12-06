@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feedback — DinePlus</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#C94A12',
+        'on-primary': '#FFFFFF',
+        'secondary': '#E08A4F',
+        'on-secondary': '#121110',
+        'pending': '#E3A02B',
+        'on-pending': '#121110',
+        'acknowledged': '#4C8DF6',
+        'on-acknowledged': '#282828',
+        'success': '#3FA46A',
+        'on-success': '#2B2B2B',
+        'error': '#D8503F',
+        'on-error': '#141414',
+        'light-background': '#FBF7F2',
+        'light-surface': '#FFFFFF',
+        'light-surface-elevated': '#F4EEE6',
+        'light-on-surface': '#2A1E14',
+        'light-on-surface-muted': '#6E5D4F',
+        'light-border': '#E8DFD5',
+        'dark-background': '#121110',
+        'dark-surface': '#1C1A18',
+        'dark-surface-elevated': '#25221F',
+        'dark-on-surface': '#F6EEE3',
+        'dark-on-surface-muted': '#B5A99B',
+        'dark-border': '#2E2A26',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'section': '32px',
+        'touch-min': '48px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '200ms',
+        'surface-enter': '280ms',
+        'surface-exit': '200ms',
+        'cart-spring': '300ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+        'cart-spring': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+        'cart-spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => lucide.createIcons());</script>
+</head>
+<body class="bg-light-background dark:bg-dark-background text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[390px] mx-auto bg-light-background dark:bg-dark-background relative flex flex-col justify-between pb-10" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Bar -->
+    <header class="px-page-margin py-3 flex items-center justify-between border-b border-light-border dark:border-dark-border">
+      <span class="font-headline text-title-lg" data-design-text-token="title-lg">Osteria Noor</span>
+      <button type="button" onclick="document.documentElement.classList.toggle(&#39;dark&#39;)" aria-label="Toggle theme" class="w-10 h-10 rounded-full bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border inline-flex items-center justify-center">
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block" stroke-width="1.75"></i>
+        <i data-lucide="moon" class="w-4 h-4 block dark:hidden" stroke-width="1.75"></i>
+      </button>
+    </header>
+
+    <main id="feedback-main" class="px-page-margin py-6 flex flex-col gap-gutter-lg">
+
+      <!-- Payment Successful Card -->
+      <section class="rounded-xl bg-light-surface dark:bg-dark-surface border border-success/40 p-gutter-lg flex flex-col items-center text-center gap-3">
+        <div class="w-14 h-14 rounded-full bg-success/15 text-success flex items-center justify-center">
+          <i data-lucide="check-circle-2" class="w-7 h-7" stroke-width="1.75"></i>
+        </div>
+        <h1 class="font-display text-display-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="display-lg">Payment Successful</h1>
+        <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted tabular-nums" data-design-text-token="body-md">₹2,562 settled for Table 05 · Receipt sent</p>
+      </section>
+
+      <!-- 5-Star Rating -->
+      <section class="rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border p-gutter-lg flex flex-col items-center text-center gap-4">
+        <h2 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface" data-design-text-token="headline-lg">How was your evening?</h2>
+        <div class="flex items-center justify-center gap-2" role="radiogroup" aria-label="Rate your experience">
+          <button type="button" onclick="setStars(1)" aria-label="1 star" class="star-btn w-12 h-12 rounded-full inline-flex items-center justify-center text-secondary transition-transform duration-state-change active:scale-90">
+            <i data-lucide="star" class="w-7 h-7 fill-secondary" stroke-width="1.75"></i>
+          </button>
+          <button type="button" onclick="setStars(2)" aria-label="2 stars" class="star-btn w-12 h-12 rounded-full inline-flex items-center justify-center text-secondary transition-transform duration-state-change active:scale-90">
+            <i data-lucide="star" class="w-7 h-7 fill-secondary" stroke-width="1.75"></i>
+          </button>
+          <button type="button" onclick="setStars(3)" aria-label="3 stars" class="star-btn w-12 h-12 rounded-full inline-flex items-center justify-center text-secondary transition-transform duration-state-change active:scale-90">
+            <i data-lucide="star" class="w-7 h-7 fill-secondary" stroke-width="1.75"></i>
+          </button>
+          <button type="button" onclick="setStars(4)" aria-label="4 stars" class="star-btn w-12 h-12 rounded-full inline-flex items-center justify-center text-secondary transition-transform duration-state-change active:scale-90">
+            <i data-lucide="star" class="w-7 h-7 fill-secondary" stroke-width="1.75"></i>
+          </button>
+          <button type="button" onclick="setStars(5)" aria-label="5 stars" class="star-btn w-12 h-12 rounded-full inline-flex items-center justify-center text-light-on-surface-muted dark:text-dark-on-surface-muted transition-transform duration-state-change active:scale-90">
+            <i data-lucide="star" class="w-7 h-7" stroke-width="1.75"></i>
+          </button>
+        </div>
+
+        <!-- Equal Actions for All Ratings -->
+        <div class="w-full flex flex-col gap-2.5 pt-2">
+          <button type="button" onclick="showThanks()" class="min-h-touch-min w-full px-gutter-md py-3 rounded-lg bg-light-surface-elevated dark:bg-dark-surface-elevated border border-light-border dark:border-dark-border text-light-on-surface dark:text-dark-on-surface font-body font-semibold text-body-md inline-flex items-center justify-center gap-2 hover:border-secondary">
+            <i data-lucide="external-link" class="w-4 h-4 text-secondary" stroke-width="1.75"></i>
+            <span data-design-text-token="body-md">Share your experience on Google</span>
+          </button>
+          <button type="button" onclick="showThanks()" class="min-h-touch-min w-full px-gutter-md py-3 rounded-lg bg-primary text-on-primary font-body font-semibold text-body-md inline-flex items-center justify-center gap-2">
+            <i data-lucide="message-square" class="w-4 h-4" stroke-width="1.75"></i>
+            <span data-design-text-token="body-md">Send private feedback</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Thank-You State (Hidden until submitted) -->
+    <section id="feedback-thanks" class="hidden px-page-margin py-12 flex-col items-center text-center gap-4">
+      <div class="w-16 h-16 rounded-full bg-secondary/15 text-secondary flex items-center justify-center">
+        <i data-lucide="heart" class="w-8 h-8" stroke-width="1.75"></i>
+      </div>
+      <h2 class="font-display text-display-lg" data-design-text-token="display-lg">Thank you for dining with us</h2>
+      <p class="font-body text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted text-pretty" data-design-text-token="body-md">We look forward to welcoming you back to Osteria Noor.</p>
+      <a href="../menu/Menu.html" class="min-h-touch-min px-gutter-lg py-3 rounded-lg bg-primary text-on-primary font-body font-semibold text-body-md inline-flex items-center justify-center">Return to Menu</a>
+    </section>
+
+    <footer class="px-page-margin text-center">
+      <a href="../menu/Menu.html" class="min-h-touch-min inline-flex items-center justify-center font-body font-medium text-body-md text-light-on-surface-muted dark:text-dark-on-surface-muted hover:text-light-on-surface dark:hover:text-dark-on-surface">Skip for now</a>
+    </footer>
+
+  </div>
+  <script>
+    function setStars(n) {
+      document.querySelectorAll('.star-btn').forEach((btn, idx) => {
+        const svg = btn.querySelector('svg');
+        if (idx < n) {
+          btn.classList.add('text-secondary');
+          btn.classList.remove('text-light-on-surface-muted', 'dark:text-dark-on-surface-muted');
+          if (svg) svg.classList.add('fill-secondary');
+        } else {
+          btn.classList.remove('text-secondary');
+          btn.classList.add('text-light-on-surface-muted', 'dark:text-dark-on-surface-muted');
+          if (svg) svg.classList.remove('fill-secondary');
+        }
+      });
+    }
+    function showThanks() {
+      document.getElementById('feedback-main').classList.add('hidden');
+      const t = document.getElementById('feedback-thanks');
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+    }
+  </script>
+
+
+</body></html>

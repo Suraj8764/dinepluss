@@ -220,6 +220,10 @@ export default function AdminShell({ session, children, billingOnly = false }: A
   const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
+    document.documentElement.classList.remove("dark");
+  }, []);
+
+  useEffect(() => {
     if (!sidebarOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
